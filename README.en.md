@@ -1,13 +1,48 @@
 # After Rain · Linchuan 2353
 
-[中文](README.md) · Community edition 7.1
+[中文](README.md) · [Community guide](COMMUNITY.md) · [Report a problem](https://github.com/sioneden520-ai/AfterRain/issues/new/choose)
 
-Explore an abandoned city 327 years after the last human contact. Trace the water supply underground, cross the upper city and piece together the final days from personal belongings. The game text is in Chinese.
+I wanted to wander through a city hundreds of years after people disappeared. I wanted to walk into a shop, go upstairs to see the view from the window, or take the subway across town.
 
-Open the offline edition's index.html in a desktop browser with WebGL 2. Move with WASD, look with the mouse, interact with E, open the map with M, locate clues with K and read collected notes with J.
+I’m new to game development. I’ve been building this city with AI and learning as I go. It’s still pretty rough. Some buildings look too much alike, whole streets feel empty, and you’ll sometimes see objects clipping through walls or textures flickering.
 
-For a source build, use Node.js 22 or later. Run `npm ci --ignore-scripts --no-audit --no-fund`, then `npm run build` and open dist/index.html. Run `npm test` before submitting changes.
+I’ve opened up the project so we can build the city together. Remodel a building, furnish an empty room, or leave a handwritten note on a desk. If you don’t code, you’re just as welcome to share an idea in [Issues](https://github.com/sioneden520-ai/AfterRain/issues).
 
-Read the [contribution guide](CONTRIBUTING.md) and [content rules](CONTENT_RULES.md). **No political elements are accepted**, including hidden assets, symbols and credits. Use `npm run district -- south-post` to create a disabled example. Review scripts before enabling them. They run with the game’s privileges.
+## How to play
 
-This project is available under [GNU GPL version 3 only](LICENSE), except for separately identified third-party material. The official contribution rules do not add restrictions to GPL rights. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Unzip the offline package, open `index.html` in a desktop browser and click **进入旧城**. The game is in Chinese.
+
+| Controls | Action |
+| --- | --- |
+| WASD | Move |
+| Mouse or arrow keys | Look around |
+| Hold right mouse button | Zoom in |
+| Shift / Space | Run / jump |
+| E | Interact, inspect or confirm |
+| F | Toggle flashlight |
+| M | Open map and select a destination |
+| K / J | Investigation board / journal |
+| A / D | Tune the receiver, then press E when the signal stabilizes |
+| V | Stop playback |
+| L | Track streetlights |
+| G / R / T | Change season / weather / time of day |
+| H | Toggle interface |
+| Esc / P | Pause or go back |
+
+<details>
+<summary>Building from a GitHub source download</summary>
+
+Install Node.js 22 or later. Open a terminal in the folder containing `package.json` and run the following commands.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+```
+
+Open `dist/index.html` to play offline.
+
+</details>
+
+**No political elements are accepted in the official repository.** Read the [content rules](CONTENT_RULES.md) and [contribution guide](CONTRIBUTING.md) before submitting work.
+
+[GPL-3.0-only](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
