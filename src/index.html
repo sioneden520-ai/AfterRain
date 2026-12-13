@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>余城 · 临川 2353 ｜ 7.1</title>
+<style>/*STYLES*/</style>
+</head>
+<body data-state="boot">
+<canvas id="world"></canvas>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="icon" viewBox="0 0 42 42"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="21" cy="21" r="18"/><path d="M3 22h36M7 27h28M11 32h20M12 22a9 9 0 0 1 18 0M21 5v5M9 10l4 4M33 10l-4 4"/></g></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M3 6H14M18 6H21M3 12H6M10 12H21M3 18H12M16 18H21"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></symbol>
+<symbol id="arrow" viewBox="0 0 32 18"><path d="M1 9H30M22 1L30 9L22 17"/></symbol>
+</defs></svg>
+<div id="boot" class="view"><div><svg class="logo"><use href="#icon"/></svg><h2>余　城</h2><p id="load">正在生成临川旧城</p><div class="loadline"><i id="progress"></i></div></div></div>
+<section id="home" class="view">
+ <header><svg class="logo"><use href="#icon"/></svg><span>临 川 市</span><i></i><span id="dateline">2353 年　冬</span></header>
+ <main>
+ <div class="kicker"><b></b>人类消失后的第 327 年</div>
+ <h1>余城<em>临<br>川</em></h1>
+ <div class="sub">A F T E R　 R A I N</div>
+ <p>最后一辆撤离巴士停在了长青路。<br>三百多年过去，树从车窗里长了出来。</p>
+ <div class="actions"><button id="start" class="primary"><span>进入旧城</span><svg><use href="#arrow"/></svg></button><button class="plain" id="showCredits">共创名单</button><button id="options" class="plain"><svg><use href="#settings"/></svg>设置</button></div>
+ </main>
+ <footer><span id="savehint">第一人称探索　 /　 单人离线</span><button class="plain" id="fullscreen"><svg><use href="#full"/></svg>全屏</button></footer>
+</section>
+<section class="view shade" id="credits"><div class="panel"><div class="kicker">临川　 /　 AFTER RAIN</div><h2>共创名单</h2><div id="creditRows"></div><p>引擎  Three.js　·　钢琴选段  埃里克·萨蒂</p><button id="closeCredits" class="primary">返回　Esc</button></div></section>
+<section id="hud" class="view">
+ <aside id="task"><small id="status"></small><strong id="objective"></strong><p id="clue"></p></aside>
+ <div id="compass"><div id="ticks"></div><i></i></div>
+ <div id="beacon"><div id="diamond"></div><span id="range"></span></div>
+ <div id="reticle"></div><div id="action"></div>
+ <button id="nowplaying"></button><div id="find"></div><div id="toast"></div><div id="era"><strong>临川　 /　2353</strong><span>最后一次人类通信　2026.06.14</span><span>已无人应答　327 年</span></div>
+ <div id="keys"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span><kbd>右键</kbd> 变焦</span><span><kbd>F</kbd> 手电</span><span><kbd>M</kbd> 地图</span><span><kbd>T</kbd> 时段</span><span><kbd>G</kbd> 季节</span><span><kbd>R</kbd> 天气</span><span><kbd>H</kbd> 隐藏界面</span><span><kbd>Esc</kbd> 暂停</span></div>
+ <div id="tiny"><kbd>G</kbd> 季节　<kbd>R</kbd> 天气　<kbd>L</kbd> 街灯　<kbd>K</kbd> 找线索　<kbd>J</kbd> 留言簿　<kbd>M</kbd> 地图　 <kbd>Esc</kbd> 暂停</div>
+ <div id="touch"><button id="openmap">地图</button><button id="openmenu">Ⅱ</button><button id="torch">灯</button><button id="hop">跳</button><button id="use">互动</button><div id="pad"><i></i></div></div>
+</section>
+<div id="shaft"></div><section id="pause" class="view shade">
+ <div class="panel">
+ <div class="kicker"><b></b>临川　 /　 07 号巡检机</div><h2 id="pauseTitle">暂停探索</h2>
+ <label>画面质量<select id="quality"><option value="0">流畅</option><option value="1">均衡</option><option value="2">精细</option></select></label>
+ <label>探索时段<select id="hour"><option value="0">清晨</option><option value="1">黄昏</option><option value="2">月夜</option></select></label>
+ <label>季节<select id="season"><option value="0">春</option><option value="1">夏</option><option value="2">秋</option><option value="3">冬</option></select></label>
+ <label>天气<select id="weather"><option value="0">雨后放晴</option><option value="1">阵雨</option><option value="2">静雪</option></select></label>
+ <label title="萨蒂《第一号吉姆诺佩迪》开头十小节 · 本地演奏">钢琴 · 萨蒂选段<input id="music" type="range" min="0" max="100"></label>
+ <label>环境与音效<input id="volume" type="range" min="0" max="100"></label>
+ <label>视角灵敏度<input id="sense" type="range" min="20" max="180"></label>
+ <div class="help">鼠标环顾，按住右键变焦。也可拖动或用方向键转向。<br>WASD 移动 · Shift 奔跑 · 空格跳跃 · E 检查物品<br>G 季节 · R 天气 · L 追踪街灯 · M 地图 · J 留言簿 · K 调查 · V 停止播放 · T 时段 · F 手电 · H 隐藏界面 · P 暂停</div>
+ <div class="actions"><button id="resume" class="primary">继续探索</button><button id="togglefull" class="plain">切换全屏</button></div>
+ <div id="extra"><button id="return">回到起点</button><button id="menu">主菜单</button><button id="reset">清除进度</button></div>
+ </div>
+</section>
+<section id="map" class="view shade">
+ <div class="mapbox">
+ <div class="mapface"><canvas id="atlas" width="1344" height="1344"></canvas><div class="scalebar"><button id="less">−</button><button id="more">＋</button><button id="center">我的位置</button><button id="fit">全城</button></div></div>
+ <div class="side"><div class="kicker"><b></b><span id="region">临川　/　全境</span></div><h2>临川市地图</h2><div class="tabs"><button id="stations">城市档案</button><button id="objects">遗留物</button></div>
+ <div class="routes highlights"><button id="roof">237 米屋顶</button><button id="tower">观景电梯</button><button id="store">照相馆上楼</button></div><div class="routes highlights"><button id="marketStop">青石渡集市</button><button id="depotStop">临江电车棚</button><button id="clockStop">西桥古钟楼</button></div><div class="routes highlights"><button id="cinemaStop">南岸露天影院</button><button id="shrineStop">临江水神庙</button><button id="drydockStop">南岸修船坞</button></div><div class="routes"><button id="investigate">调查 · K</button><button id="upper">步道入口</button><button id="east">四层候车亭</button><button id="guide">追踪街灯</button></div><div class="routes"><button id="highcity">上城区</button><button id="courtyard">青禾巷</button><button id="street4">四层水街</button><button id="journal">留言簿 · J</button></div><div class="routes"><button id="rainStop">集雨池</button><button id="tramStop">老电车库</button><button id="arcadeStop">沿街小店</button></div><div class="routes"><button id="pressStop">读晚报</button><button id="gateStop">北线总站</button><button id="ridgeStop">天际长廊</button></div><div class="routes"><button id="clubStop">云汀公馆</button><button id="tubeStop">地铁中央站</button><button id="deepStop">地下城</button></div><div class="routes"><button id="quayStop">北区西市</button><button id="wharfStop">北区东埠</button><button id="dawnStop">地下采光井</button></div><div class="routes"><button id="remnant">沉默巨像</button><button id="armistice">停战广场</button><button id="avenue">白石大道</button></div><div class="routes"><button id="senate">市民礼堂</button><button id="orrery">天球馆</button></div><div id="locations"></div><div id="details"></div><p id="selection"></p>
+ <div class="actions"><button id="track" class="primary">追踪地点</button><button id="travel">前往入口</button><button id="unmap" class="plain">返回</button></div></div>
+ </div>
+</section>
+<section class="view shade" id="lift"><div class="panel"><div class="kicker" id="liftKind">临川　 /　 东侧观景电梯</div><h2 id="liftLabel">天衡大厦</h2><div id="stops"></div><button id="unlift">返回　 Esc</button></div></section>
+<section id="radio" class="view shade">
+ <div class="panel receiver">
+ <div class="kicker"><b></b><span id="frequencyName"></span></div><h2>搜寻电波</h2>
+ <div class="digital"><small>FM</small><span id="mhz"></span><small>MHz</small></div>
+ <canvas id="wave" width="900" height="138"></canvas>
+ <input id="dial" type="range" step="1" min="875" max="1080" value="940">
+ <div class="limits"><span>87.5</span><span id="match"></span><span>108.0</span></div>
+ <p>拖动刻度，或按 A / D 调频。波形稳定时按 E 接收。</p>
+ <div class="actions"><button id="lock" class="primary" disabled>接收记录</button><button id="abort" class="plain">离开</button></div>
+ </div>
+</section>
+<section class="view shade" id="news"><div id="pressBar"><button id="newsOut">－</button><button id="newsIn">＋</button><button id="fold">收起晚报　E</button></div><div id="pageScroll"><canvas id="newsPage" width="1560" height="2160"></canvas></div></section>
+<section class="view shade" id="case"><div class="panel dossier">
+<div><div class="kicker" id="caseN"></div><h2>最后一班车</h2><div id="proofs"></div></div>
+<div class="leaf"><small id="caseMeta"></small><h2 id="caseTitle"></h2><p id="caseBody"></p><div id="choices"></div><p id="feedback"></p><button id="caseClose" class="plain">收起调查　K</button></div>
+</div></section>
+<section id="log" class="view shade"><div class="panel archive"><div id="preview"><canvas id="exhibit"></canvas><div>拖动旋转　 ·　 滚轮缩放　 ·　 双击复位</div></div><div class="report">
+ <div class="kicker"><b></b><span id="logname"></span></div><h2 id="heading"></h2>
+ <small id="stamp"></small>
+ <p id="entry"></p>
+ <div id="complete"></div>
+ <div class="actions"><button id="envelope" hidden>翻看夹页</button><span id="slipNav" hidden><button type="button">上一张</button><button type="button">下一张</button></span><button class="primary" id="dismiss">继续探索</button><button id="speak" class="plain">试听模拟环境声</button></div></div>
+</div></section>
+<script>/*CODE*/</script>
+</body></html>

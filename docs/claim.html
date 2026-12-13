@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'"><title>临川 · 街区选址</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#101e20;color:#e5e6da;font:15px/1.75 system-ui}main{max-width:1080px;padding:4vw;margin:auto;display:grid;grid-template-columns:1.55fr 1fr;gap:4vw}canvas{width:100%;touch-action:none;cursor:crosshair;border:1px solid #536563}h1{font:34px serif;margin:12px 0}b,output{color:#ecc681;letter-spacing:2px}p,small{color:#adc0ba}section{display:grid;grid-template-columns:1fr 1fr;gap:8px}input,select,textarea,button{display:block;width:100%;color:inherit;background:#203335;border:1px solid #506666;padding:10px;font:inherit}textarea{height:135px;margin:12px 0}button{background:#ecc681;color:#182829;cursor:pointer}output{display:block;margin-top:12px}select{margin-bottom:12px}@media(max-width:720px){main{grid-template-columns:1fr}}</style>
+<main><div><canvas id="grid" width="1040" height="1480"></canvas><small>北 ↑　东 →　每小格 20 米 · 在图上拖动框选，可手动微调。</small></div>
+<div><b>AFTER RAIN　/　2353</b><h1>临川街区选址</h1><p>先选高度，再框出作品范围。地标仅作定位，空白处也可能有建筑。请进游戏核对地形、通道和相邻楼层。</p>
+<select id="layer" aria-label="参考楼层"><option>地表旧城</option><option>上环城区</option><option>环城地铁</option><option>地下十七层</option></select>
+<section id="fields"></section><output id="area"></output><textarea id="result" aria-label="范围草稿" readonly></textarea><button id="copy">复制范围草稿</button><p>将草稿填入街区提案，等待维护者登记。本页仅在本机计算，不会提交或锁定地块。</p></div></main>
+<script>
+const $=s=>document.getElementById(s),c=$('grid'),g=c.getContext('2d'),layer=$('layer'),result=$('result')
+const inputs=['西界 X','下界 Y','北界 Z','东界 X','上界 Y','南界 Z'].map((name,i)=>{const a=document.createElement('label'),b=document.createElement('input');a.textContent=name;b.type='number';b.step='any';b.value=[-40,0,120,40,8,180][i];a.append(b);$('fields').append(a);b.oninput=draw;return b})
+const marks=[[[-84,-28,'中央车站',-140,0],[28,-28,'市立图书馆',12,0],[-28,28,'温室',-74,0],[84,28,'纪念广场',12,0],[28,84,'水岸公园',12,0]],[[-219,12,'沉默巨像'],[247,22,'东部停战线'],[-94,-285,'市民礼堂'],[213,-220,'穹顶馆'],[-28,187,'白石大道'],[-30,310,'南苑水庭']],[],[]]
+function draw(){
+ const [x,y,z,X,Y,Z]=inputs.map(i=>i.valueAsNumber),ok=X>x&&Y>y&&Z>z
+ g.fillStyle='#182a2d';g.fillRect(0,0,1040,1480);g.save();g.translate(520,940);g.font='20px monospace'
+ for(let i=-940;i<=540;i+=20){g.fillStyle=i===0?'#99aea1':i%100?'#213739':'#385051';g.fillRect(-520,i,1040,1);g.fillRect(i,-940,1,1480);if(i%100===0){g.fillStyle='#89a8a6';g.fillText(i,-510,i-5);g.fillText(i,i-15,-909)}}
+ if(ok){g.fillStyle='#edb96244';g.fillRect(x,z,X-x,Z-z);g.strokeStyle='#edc784';g.lineWidth=3;g.strokeRect(x,z,X-x,Z-z)}
+ g.fillStyle='#e2edda';g.font='22px sans-serif';for(const [a,b,t,u=12,v=0] of marks[layer.selectedIndex]){g.fillRect(a-4,b-4,8,8);g.fillText(t,a+u,b+v)}
+ g.restore();$('area').textContent=ok?+((X-x)*(Z-z)).toFixed(2)+' m²　高 '+ +(Y-y).toFixed(2)+' m':'请检查范围，终点须大于起点'
+ result.value=ok?layer.value+'　X '+x+' 至 '+X+'，Z '+z+' 至 '+Z+'，世界高度 '+y+' 至 '+Y+' 米\n"bounds": '+JSON.stringify([x,y,z,X,Y,Z]):'';$('copy').disabled=!ok;$('copy').textContent='复制范围草稿'
+}
+layer.onchange=()=>{let h=[0,125.13,-66,-84][layer.selectedIndex];inputs[1].value=h;inputs[4].value=h+8;draw()}
+function point(e){let r=c.getBoundingClientRect();return [Math.round(Math.max(0,Math.min(1040,(e.clientX-r.left)*1040/r.width)))-520,Math.round(Math.max(0,Math.min(1480,(e.clientY-r.top)*1480/r.height)))-940]}
+let start;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);start=point(e)}
+c.onpointermove=e=>{if(!start)return;let [a,b]=start,[x,z]=point(e);[Math.min(a,x),Math.min(b,z),Math.max(a,x),Math.max(b,z)].forEach((v,i)=>inputs[[0,2,3,5][i]].value=v);draw()}
+c.onpointerup=c.onpointercancel=()=>start=null
+$('copy').onclick=async()=>{result.select();try{await navigator.clipboard.writeText(result.value);$('copy').textContent='已复制'}catch{$('copy').textContent='已选中，按 Ctrl+C 复制'}};draw()
+</script></html>

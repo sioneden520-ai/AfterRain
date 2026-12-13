@@ -1,0 +1,20 @@
+{
+  "name": "afterrain-linchuan",
+  "version": "7.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node tools/test.cjs",
+    "test:gl": "node tools/test.cjs --gl",
+    "check": "node tools/check.cjs",
+    "district": "node tools/district.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.180.0"
+  }
+}

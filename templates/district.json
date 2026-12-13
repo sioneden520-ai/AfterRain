@@ -1,0 +1,15 @@
+{
+  "id": "example",
+  "enabled": false,
+  "name": "街角留言板",
+  "credit": "匿名",
+  "description": "一块可以阅读的旧留言板",
+  "bounds": [
+    -2,
+    0,
+    38,
+    2,
+    3,
+    42
+  ]
+}
