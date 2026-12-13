@@ -2,13 +2,17 @@
 
 [中文](README.md) · [Community guide](COMMUNITY.md) · [Report a problem](https://github.com/sioneden520-ai/AfterRain/issues/new/choose)
 
-I wanted to wander through a city hundreds of years after people disappeared. I wanted to walk into a shop, go upstairs to see the view from the window, or take the subway across town.
+After Rain was inspired by *Girls’ Last Tour*. I love the quiet stretches when the two of them wander through an empty city, stop for a bite to eat, or listen to the rain tapping on their helmets.
+
+I’m trying to make a walking simulator that feels a little like that. When you’ve got some time to kill, drop in and wander around. Poke your head into a shop, go upstairs to look out the window, or take the subway and get off somewhere new. Go as far as you feel like.
 
 I’m new to game development. I’ve been building this city with AI and learning as I go. It’s still pretty rough. Some buildings look too much alike, whole streets feel empty, and you’ll sometimes see objects clipping through walls or textures flickering.
 
 I’ve opened up the project so we can build the city together. Remodel a building, furnish an empty room, or leave a handwritten note on a desk. If you don’t code, you’re just as welcome to share an idea in [Issues](https://github.com/sioneden520-ai/AfterRain/issues).
 
 ## How to play
+
+[Download the offline game · 7.1 (ZIP)](https://github.com/sioneden520-ai/AfterRain/releases/download/v7.1.0/AfterRain-Offline-7.1.zip)
 
 Unzip the offline package, open `index.html` in a desktop browser and click **进入旧城**. The game is in Chinese.
 
