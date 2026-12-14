@@ -6,7 +6,7 @@ export function wind(ctx){
  const metal=c=>mat(c,'rust'),stone=c=>mat(c,'concrete');
  const white=metal(0xddd8c6),fog=metal(0xa6a89b),red=metal(0xb65a3e),iron=metal(0x6a4839),green=metal(0x516960),steel=metal(0x514b42),rope=metal(0x312f2b);
  const cement=stone(0xb8b5a5),dark=stone(0x79796e),slate=stone(0x4c4944),moss=mat(0x637237,'moss'),wood=mat(0x83684f,'wood');
- const glass=mat(0x567473,'glass'),black=mat(0x232925),ceramic=mat(0x736353);
+ const glass=mat(0x567473,'pane'),black=mat(0x232925),ceramic=mat(0x736353);
  let x,z,Y=.16,S,C,A,r;
  function p(u,y,v){return [x+u*C+v*S,Y+y,z+v*C-u*S]}
  function hit(u,v,w,d,h,y=0,t=0){let [X,,Z]=p(u,0,v);block(X,Z,w,d,Y+y,Y+h,A+t)}

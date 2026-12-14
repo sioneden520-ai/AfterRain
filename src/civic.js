@@ -1,3 +1,4 @@
+import {displayBay} from './displayBay.js'
 import {seed,paper,texture} from './core.js'
 export function civic(P){
  const {ctx,B,C,W,K,R,tag,obj,note,cover,solid,pi,ivory,grey,deep,metal,red,gold,teal,wood,pane,green}=P
@@ -153,18 +154,22 @@ export function civic(P){
   const U=(a,b)=>side?x+a:x+b,V=(a,b)=>side?z+b:z+a
   const a=Math.max(w,d),b=Math.min(w,d)
   const part=(u,h,v,W,H,D,m)=>B(U(u,v),h,V(u,v),side?W:D,H,side?D:W,m)
-  K(x,0,z,w-9.6,6.67,d-9.6,m)
+  const run=a-9.6,face=b/2-4.8,depth=Math.min(3.43,face-.46)
+  const count=Math.floor(run/7.6),pitch=run/count,opening=Math.min(5.85,pitch-1.11)
+  const palette={wall:m,stone:basalt,wood,trim:bronze,dark:metal,glass:mat(0x688886,'pane'),colors:[wood,teal,ivory,clay,grey,gold,deep]}
+  solid(x,0,z,w-9.6,6.67,d-9.6)
+  part(0,3.05,0,run,6.1,2*(face-depth),deep)
   for(let s of [-1,1]){
-   const count=Math.floor(a/7.6)
+   for(let j=0;j<=count;j++){
+    const edge=j===0||j===count
+    const width=(pitch-opening)*(edge?.5:1)
+    part((j-count/2)*pitch+(edge?(j?-1:1)*width/2:0),3.043,s*(face-depth/2),width,6.086,depth,m)
+   }
    for(let j=0;j<count;j++){
-    let u=(j+.5-count/2)*(a-3)/count
+    const u=(j+.5-count/2)*pitch
     column(U(u,s*(b/2-1.6)),V(u,s*(b/2-1.6)),6.54,.48,t)
-    part(u,.32,s*(b/2-4.78),6.12,.64,.42,basalt)
-    part(u,3.16,s*(b/2-4.81),5.87,4.78,.29,pane)
-    // Crisp bronze window transoms, twin mullions (separated in depth to avoid z-fighting) and weathered arcade lantern.
-    part(u,4.28,s*(b/2-4.61),5.94,.16,.25,bronze)
-    part(u,1.26,s*(b/2-4.63),5.94,.12,.23,metal)
-    for(let mu of [-1.92,0,1.92])part(u+mu,3.16,s*(b/2-4.63),.13,4.88,.20,mu===0?gold:bronze)
+    const inset=(du,h,v,W,Y,D,M)=>part(u+du,h,s*(face-v),W,Y,D,M)
+    displayBay(inset,opening,6.1,depth,k*31+j*7+(s+1),palette)
     if(j%2===0){
      const lx=U(u,s*(b/2-2.08)),lz=V(u,s*(b/2-2.08))
      R(lx,3.8,lz,lx,4.16,lz,.11,lampGlobe,8)
@@ -177,12 +182,15 @@ export function civic(P){
   cover(x,z,w,d,y)
   for(let j=0;j<n;j++){
    const f=6.91+j*4.57,l=k%2?Math.floor(j/3)*1.57:0,W=a-l*2,D=b-l
-   part(0,f+2.25,0,W,4.51,D,m)
+   part(0,f+2.25,0,W-.82,4.51,D-.82,m)
+   part(0,f+.315,0,W,.65,D,m)
+   part(0,f+4.086,0,W,.65,D,m)
+   for(let i of [-1,1])for(let t of [-1,1])part(i*(W/2-.40),f+2.2,t*(D/2-.89),.81,3.14,1.79,m)
    for(let s of [-1,1]){
-    part(0,f+2.2,s*D*.5,W-1.61,3.14,.28,pane)
+    part(0,f+2.2,s*(D*.5-.215),W-1.61,3.14,.046,pane)
     part(0,f+.66,s*(D*.5+.14),W-1.45,.16,.38,t)
     part(0,f+2.85,s*(D*.5+.12),W-1.55,.11,.26,metal)
-    part(s*W*.5,f+2.15,0,.33,2.91,D-3.57,pane)
+    part(s*(W*.5-.215),f+2.2,0,.046,3.14,D-3.57,pane)
     part(s*(W*.5+.12),f+2.8,0,.28,.11,D-3.4,metal)
     for(let i=-2;i<=2;i++)part(W*i*.18,f+2.16,s*(D*.5+.26),.45,4.34,.73,t)
     if(j%3===k%3){

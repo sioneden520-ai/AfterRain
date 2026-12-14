@@ -1,3 +1,4 @@
+import {makeNormalMap} from './core.js';
 // The upland reserve. Angles in the local plan are measured from the south.
 export function hills(ctx){
   const {T,box,rod,block,wild,scene,mat,sign}=ctx;
@@ -66,8 +67,9 @@ export function hills(ctx){
     for(let j=0;j<1050;j++)rect(r()<.6?'#1e1a1340':'#ede7d11f',r()*s,r()*s,r()*5+.3,r()**3*38+.8);
     c.restore()
   }
-  const map=new T.CanvasTexture(chart);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  const surface=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.88,metalness:.04});
+  const map=new T.CanvasTexture(chart);map.colorSpace=T.SRGBColorSpace;map.anisotropy=16;
+  const hillNorm=makeNormalMap(chart,1.7,512);
+  const surface=new T.MeshStandardMaterial({map,normalMap:hillNorm,normalScale:new T.Vector2(.70,.70),vertexColors:true,side:T.DoubleSide,roughness:.88,metalness:.04});
   surface.customProgramCacheKey=()=> 'hillSheet';
   surface.onBeforeCompile=sh=>{
     sh.uniforms.lichen={value:ctx.noise};

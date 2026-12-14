@@ -24,22 +24,31 @@ vec3 wrld(vec2 uv){
  return a.xyz/a.w;
 }
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
-float ambient(vec2 uv,float z,float k){
+float ambient(vec2 uv,float z,float k,inout vec3 bounce){
  if(z>95.)return 1.;
  float darkness=0.;
  vec2 aspect=vec2(pixel.x/pixel.y,1.);
  float angle=k*6.283;
  vec2 dir=vec2(sin(angle),cos(angle));
- for(int i=0;i<5;i++){
- float radius=(.07+float(i)*.098);
+ // Short radii preserve contact around handles, mouldings and shelves.
+ float samples=quality>1.5?9.:6.;
+ for(int i=0;i<9;i++){
+ if(float(i)>=samples)break;
+ float f=(float(i)+.51)/samples;
+ float radius=.016+.58*f*f;
  vec2 off=aspect*dir*max(pixel.y*1.6,min(.064,radius*.46/z));
  float a=z-linearZ(uv+off),b=z-linearZ(uv-off);
  float edgeA=smoothstep(radius*.015,radius*.66,a)*(1.-smoothstep(radius*.63,radius*3.4,a));
  float edgeB=smoothstep(radius*.015,radius*.66,b)*(1.-smoothstep(radius*.63,radius*3.4,b));
+ // One short-range diffuse bounce from visible nearby surfaces in high quality.
+ if(quality>1.5&&z<18.&&i>=4){
+   vec3 ca=textureLod(col,uv+off,0.).rgb,cb=textureLod(col,uv-off,0.).rgb;
+   bounce+=min(ca,vec3(1.35))*edgeA+min(cb,vec3(1.35))*edgeB;
+ }
  darkness+=(edgeA+edgeB)*smoothstep(.0,.4*radius,a+b);
  dir=mat2(-.737,.676,-.676,-.737)*dir;
  }
- return 1.-min(.46,darkness*.094);
+ return 1.-min(.49,darkness*.54/samples)*(1.-smoothstep(60.,95.,z));
 }
 vec3 water(vec3 p,vec3 ray,vec3 base,float noise){
  vec2 uv=p.xz;
@@ -117,9 +126,24 @@ vec3 water(vec3 p,vec3 ray,vec3 base,float noise){
  float reflMix=mix(strength,.48,bodyMask);
  return mix(base,mix(waterBase,refl,reflMix),pool);
 }
+vec3 sampleSharp(vec2 uv){
+ vec3 c=texture2D(col,uv).rgb;
+ if(quality<.5)return c;
+ vec3 n=texture2D(col,uv+vec2(0.,pixel.y)).rgb;
+ vec3 s=texture2D(col,uv-vec2(0.,pixel.y)).rgb;
+ vec3 e=texture2D(col,uv+vec2(pixel.x,0.)).rgb;
+ vec3 w=texture2D(col,uv-vec2(pixel.x,0.)).rgb;
+ vec3 mn=min(c,min(min(n,s),min(e,w)));
+ vec3 mx=max(c,max(max(n,s),max(e,w)));
+ vec3 contrast=mx-mn;
+ float edgeDamp=1.-smoothstep(.25,1.2,max(contrast.r,max(contrast.g,contrast.b)));
+ float amount=(quality>1.5?.34:.22)*edgeDamp;
+ vec3 detail=c-.25*(n+s+e+w);
+ return max(vec3(0.),c+detail*amount);
+}
 void main(){
  float z=linearZ(v),noise=hash(gl_FragCoord.xy);
- vec3 color=texture2D(col,v).rgb;
+ vec3 color=sampleSharp(v);
  vec3 p=wrld(v),ray=normalize(p-eye);
  float rel=p.y-shelf(p.z);
  if(brokenRoad(p.z)<.5&&(z<49.||(z<150.&&abs(p.z-308.)<32.5))&&(abs(rel)<.014+z*.00045||(abs(rel-.172)<.012&&length(p.xz-vec2(28.,84.))<11.6))&&eye.y-shelf(eye.z)>.1)color=water(p,ray,color,noise);
@@ -143,7 +167,15 @@ void main(){
    color=mix(color,tint*(.18+min(1.13,sqrt(max(lit,0.))*1.12)+.072*(b.b-.5)),weather.x*dust*(.89-.45*brokenRoad(p.z)));
   }
  }
- if(quality>.5)color*=ambient(v,z,noise);
+ if(quality>.5){
+   vec3 bounce=vec3(0.);
+   float occlusion=ambient(v,z,noise,bounce);
+   color=color*occlusion+bounce*.044*sqrt(max(vec3(0.),color))*(1.-smoothstep(10.,18.,z));
+ }
+ if(phase<1.5){
+   float shade=1.-smoothstep(.032,.38,dot(color,vec3(.21,.72,.07)));
+   color*=mix(vec3(1.),vec3(1.36,1.26,1.13),shade*(1.-smoothstep(16.,62.,z)));
+ }
  vec2 dp=sunUV.xy-v;float rad=length(dp*vec2(pixel.y/pixel.x,1.));
  float shafts=0.;
  if(sunUV.z>0.&&rad<1.3){
@@ -171,13 +203,13 @@ void main(){
    float strength=(1.-.87*(weather.x+weather.y))*scatter*.05*farPoint*.0019;
    color=color*exp(-farPoint*.0018)+(phase<.5?vec3(1.,.876,.63):vec3(1.,.492,.176))*strength*(.21+1.4*ph);
  }
- float vign=1.-.315*pow(length((v-.5)*vec2(1.34,1.25)),2.);
+ float vign=1.-.215*pow(length((v-.5)*vec2(1.34,1.25)),2.);
  color*=vign;
  color=color*vec3(1.038,1.012,.98)+vec3(.003,.006,.008);
  
  if(phase<.5){
    float luma=dot(color,vec3(.213,.715,.072));
-   color*=mix(vec3(.86,1.005,1.05),vec3(1.095,1.053,.935),smoothstep(.054,.55,luma));
+   color*=mix(vec3(.964,1.005,1.025),vec3(1.095,1.053,.935),smoothstep(.054,.55,luma));
    color+=vec3(.008,.003,.008)*(1.-smoothstep(.01,.14,luma));
    float calm=1.-clamp(weather.y+.89*weather.x,0.,1.);
    if(z<56.&&p.y<15.&&calm>.02){
@@ -192,7 +224,7 @@ void main(){
  gl_FragColor=vec4(color,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- gl_FragColor.rgb+=vec3((noise-.5)*.012);
+ gl_FragColor.rgb+=vec3((noise-.5)*.0045);
 }
 `;
 const SKY=`
@@ -242,7 +274,7 @@ export function makeRenderer(canvas,ctx){
  scene.fog=new T.FogExp2(0xb6cbcf,.00645);
  let hemi=new T.HemisphereLight(0xe1efff,0xa59578,1.55),sun=new T.DirectionalLight(0xffe4b2,3.05);
  const sunDir=new T.Vector3(-23,52,-64).normalize();sun.castShadow=true;
- sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-48,right:48,bottom:-48,top:48,near:1,far:240});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.038;sun.shadow.bias=-.00019;sun.shadow.radius=2;
+ sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-48,right:48,bottom:-48,top:48,near:1,far:240});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.034;sun.shadow.bias=-.00016;sun.shadow.radius=1.6;
  scene.add(sun,sun.target,hemi);
  const lamp=new T.SpotLight(0xfff0ce,0,31,.46,.88,1.63);lamp.position.set(.16,-.16,-.2);lamp.target.position.set(.03,-.05,-6);camera.add(lamp,lamp.target);lamp.layers.enable(2);
  ctx.seasonU={value:3};ctx.weatherState={value:new T.Vector2()};ctx.heightMap={value:null};const phase={value:0};const sky=new T.Mesh(new T.SphereGeometry(1340,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{weather:ctx.weatherState,phase,sun:{value:sunDir},fields:{value:noise},time:{value:0}},vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:SKY}));sky.renderOrder=998;sky.frustumCulled=false;scene.add(sky);
@@ -295,12 +327,20 @@ export function makeRenderer(canvas,ctx){
    renderer.setRenderTarget(mirrorTarget);renderer.render(scene,mirror)
  }
  function resize(setting=mode){
- ctx.detail=setting;mode=setting;let scale=Math.min([.78,1,1.12][mode]*Math.min(1.4,devicePixelRatio),Math.sqrt([1050000,2073600,3350000][mode]/(innerWidth*innerHeight)));
- w=Math.round(innerWidth*scale);h=Math.round(innerHeight*scale);
- renderer.setSize(w,h,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- if(rt)rt.dispose();rt=new T.WebGLRenderTarget(w,h,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,samples:mode===2?Math.min(2,renderer.capabilities.maxSamples):0,depthTexture:new T.DepthTexture(w,h)});
+ ctx.detail=setting;mode=setting;
+ const cw=canvas.clientWidth||innerWidth,ch=canvas.clientHeight||innerHeight;
+ const dpr=Math.min(2,devicePixelRatio||1);
+ const maxPx=[1600000,3750000,8350000][mode];
+ const mul=[.85,1,1][mode];
+ let scale=Math.min(dpr*mul,Math.sqrt(maxPx/Math.max(1,cw*ch)));
+ w=Math.max(1,Math.round(cw*scale));h=Math.max(1,Math.round(ch*scale));
+ renderer.setSize(w,h,false);camera.aspect=cw/ch;camera.updateProjectionMatrix();
+ if(rt)rt.dispose();
+ const msaa=mode===2?Math.min(4,renderer.capabilities.maxSamples):mode===1?Math.min(2,renderer.capabilities.maxSamples):0;
+ rt=new T.WebGLRenderTarget(w,h,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,samples:msaa,depthTexture:new T.DepthTexture(w,h)});
  if(mirrorTarget)mirrorTarget.dispose();
- mirrorTarget=new T.WebGLRenderTarget(Math.floor(w*.4),Math.floor(h*.4),{type:rt.texture.type});mirrorTime=-6;U.reflection.value=mirrorTarget.texture;
+ const refScale=mode===2?.55:.4;
+ mirrorTarget=new T.WebGLRenderTarget(Math.max(1,Math.floor(w*refScale)),Math.max(1,Math.floor(h*refScale)),{type:rt.texture.type});mirrorTime=-6;U.reflection.value=mirrorTarget.texture;
  U.col.value=rt.texture;U.dep.value=rt.depthTexture;U.pixel.value.set(1/w,1/h);U.quality.value=mode;
  last=-2
  }

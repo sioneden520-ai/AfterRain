@@ -104,7 +104,7 @@ export function cityPlan(ctx,p,select){
  if(span>480)for(let x of [-336,0,336])for(let z of [-336,0,336]){let off=z===336?-125:z===0?-123:-126;label(district({x,z}).split('').join(' '),u(x),v(z+off),25*units,'#c7dcc3ac')}
  if(span<490){label('▲  天衡大厦  237 m',u(84),v(-84),23,'#f3c488')}
  if(p.y>=-42&&!capitalView){
-  for(const [lx,lz,lname,lcol] of [[-196,252,'青石渡集市','#ffd791'],[-364,252,'临江电车棚','#9ef0cf'],[-364,196,'西桥古钟楼','#ffe1aa'],[-420,420,'南岸露天影院','#f5c6a0'],[-476,364,'临江水神庙','#f4b898'],[-308,476,'南岸修船坞','#a8e0d4']]){
+  for(const [lx,lz,lname,lcol] of [[-196,196,'桂花苑小区','#ffe3a8'],[-252,-252,'北院公寓','#ffe3a8'],[-196,252,'青石渡集市','#ffd791'],[-364,252,'临江电车棚','#9ef0cf'],[-364,196,'西桥古钟楼','#ffe1aa'],[-420,420,'南岸露天影院','#f5c6a0'],[-476,364,'临江水神庙','#f4b898'],[-308,476,'南岸修船坞','#a8e0d4']]){
    const px=u(lx),py=v(lz),rPin=span>700?11:14;
    g.save();g.translate(px,py);g.rotate(Math.PI/4);
    g.fillStyle=lcol;g.fillRect(-rPin*.65,-rPin*.65,rPin*1.3,rPin*1.3);

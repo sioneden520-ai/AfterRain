@@ -1,6 +1,6 @@
 // River west, the city's oldest inhabited terrace. Each plot uses its own
 // walking geometry, with a second skin for fractured masonry and woodwork.
-import {seed,paper,texture} from './core.js'
+import {seed,paper,texture,makeNormalMap} from './core.js'
 
 function oldAtlas(){
   const p=paper(2048), r=seed(78341), n=(a,b)=>a+r()*(b-a), one=a=>a[Math.floor(r()*a.length)];
@@ -139,13 +139,14 @@ function oldAtlas(){
   }
   const a=p.getImageData(0,0,2048,2048),d=a.data;
   for(let i=0;i<d.length;i+=4){let u=n(-16,16);d[i]+=u;d[i+1]+=u;d[i+2]+=u}
-  p.putImageData(a,0,0);return texture(p,4)
+  p.putImageData(a,0,0);return {map:texture(p,4),norm:makeNormalMap(p,1.8,1024)}
 }
 
 export function oldtown(ctx){
   const {T,scene,mat,sign,wild}=ctx, F=.16, r=seed(4726), R=(a,b)=>a+r()*(b-a),pick=a=>a[Math.floor(r()*a.length)],pi=Math.PI,half=pi/2,both=[-1,1];
   const grey=mat(0x85837a,'concrete'), plaster=mat(0xb9b098,'concrete'),ash=mat(0x716c5e,'concrete'),iron=mat(0x76513b,'rust'),char=mat(0x342f28,'wood'),tile=mat(0x475356,'concrete'),oak=mat(0x775541,'wood'),red=mat(0x873727,'wood'),gold=mat(0xbe9d57,'rust');
-  const skin=new T.MeshStandardMaterial({map:oldAtlas(),side:T.DoubleSide,roughness:.92,vertexColors:true});
+  const oa=oldAtlas();
+  const skin=new T.MeshStandardMaterial({map:oa.map,normalMap:oa.norm,normalScale:new T.Vector2(.75,.75),side:T.DoubleSide,roughness:.90,vertexColors:true});
   skin.onBeforeCompile=sh=>{
     sh.uniforms.westNoise={value:ctx.noise};
     sh.vertexShader='varying vec3 westPos;attribute vec2 cell;varying vec2 tileCorner;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwestPos=(modelMatrix*vec4(position,1.)).xyz;tileCorner=cell;');
@@ -161,7 +162,15 @@ export function oldtown(ctx){
       'float lumaOld=dot(surfaceOld.rgb,vec3(.299,.587,.114));',
       'float wetOld=clamp(smoothstep(-.4,.4,1.-westPos.y)*.5+smoothstep(.55,.84,rainOld.g)*.45,0.,1.)*(1.-mossOld);',
       'diffuseColor.rgb*=mix(surfaceOld.rgb,vec3(.039,.057,.024)*(.57+rainOld.b),mossOld*.76)*shadeOld;'
-    ].join('\n')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+mossOld*.16-wetOld*.32-(lumaOld-.5)*.12,.28,.98);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nfloat oldFade=smoothstep(32.,5.,length(vViewPosition));\nnormal=normalize(normal+mat3(viewMatrix)*vec3(ageOld.b-.5,rainOld.b-.5,ageOld.a-.5)*.08*oldFade);');
+    ].join('\n')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+mossOld*.16-wetOld*.32-(lumaOld-.5)*.12,.28,.98);').replace('#include <normal_fragment_maps>',[
+      '#ifdef USE_NORMALMAP_TANGENTSPACE',
+      'vec3 oMapN=textureGrad(normalMap,uOld,ddxx,ddyy).xyz*2.-1.;',
+      'oMapN.xy*=normalScale;',
+      'normal=normalize(tbn*oMapN);',
+      '#endif',
+      'float oldFade=smoothstep(34.,5.,length(vViewPosition));',
+      'normal=normalize(normal+mat3(viewMatrix)*vec3(ageOld.b-.5,rainOld.b-.5,ageOld.a-.5)*.11*oldFade);'
+    ].join('\n'));
   }
   let X,Z,rot,s,c,P,U,I,C,K;
   function start(x,z,a=0){X=x;Z=z;rot=a;s=Math.sin(a);c=Math.cos(a);P=[];U=[];I=[];C=[];K=[]}

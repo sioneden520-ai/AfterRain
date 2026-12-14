@@ -36,13 +36,18 @@ export function southWorks(ctx){
   for(let k=0;k<t;k++){
    let y=48.2+k*3.86,w=k===t-1&&i%2?19:26.3
    box(x,y+.13,111.7,w+.91,.34,15.38,soot)
-   box(x,y+1.98,111.7,w,3.56,11.02,m)
+   box(x,y+1.98,111.7,w,3.56,10.36,m)
+   for(let face of [-1,1]){
+    box(x,y+.559,111.7+face*5.36,w-.02,.53,.42,m)
+    box(x,y+3.47,111.7+face*5.36,w-.02,.57,.42,m)
+    for(let j=0;j<=6;j++)box(x+(j-3)*w/6,y+2,111.7+face*5.368,w*.036,2.4,.41,m)
+   }
    for(let d of [-1,1]){
-    let z=111.7+d*5.56
+    let z=111.7+d*5.31
     for(let j=0;j<6;j++){
      let u=x+(j-2.5)*w/6
      if(R()<.12)continue
-     box(u,y+2,z,w*.131,2.38,.19,glaze)
+     box(u,y+2,z,w*.132,2.38,.035,glaze)
      box(u,y+2,z+d*.121,.095,2.4,.08,iron)
      if(R()<.34)box(u,y+2.67,z+d*.15,w*.128,.89,.12,teal)
      if(R()<.15)wild.vine(u,y+1,z+d*.31,2+R()*7,1.45,d<0?Math.PI:0)

@@ -1,3 +1,4 @@
+import {shardProfile} from './shardProfile.js'
 import {reserved} from './access.js'
 import {altitude,ruptured} from './relief.js'
 // All street furniture uses a single locally drawn material atlas.  Distances in metres.
@@ -325,51 +326,15 @@ export function buildStreet(ctx) {
     // Missing panes expose dark seats. Irregular surviving shards follow the window plane.
     const f=(t,h)=>mix(mix(a,b,t),mix(e,d,t),h)
     const count=Math.floor(3+ratio*10)
-    if(featured&&ratio<.91){
-      // Draw a fractured ring around a missing section instead of an opaque rectangle.
-      // Distinct glass islands share the same UV field until a fragment is bent out.
-      const state=seed
-      let n=24,cx=.41+R()*.24,cy=.406+R()*.196
-      const at=uv[4],B=cell[+detail]
-      const shards=[],frame=[]
-      for(let j=0;j<n;j++){
-        const k=(j%6)/6
-        let p=j<6?[k,0]:j<12?[1,k]:j<18?[1-k,1]:[0,1-k]
-        const delta=.81-ratio*.67+R()*.32
-        frame.push(p)
-        shards.push([cx+(p[0]-cx)*delta,cy+(p[1]-cy)*delta])
-      }
-      for(let j=0;j<n;j++){
-        const k=(j+1)%n,p0=frame[j],p1=frame[k],r1=shards[k],r0=shards[j]
-        const idx=B.p.length/3,brightness=.85+R()*.38
-        for(let pt of [p0,p1,r1,r0])vert(B,f(...pt),at,pt[0],pt[1],brightness)
-        B.i.push(idx,idx+1,idx+2,idx,idx+2,idx+3)
-        const pa=f(...r0),pb=f(...r1)
-        span(pa,pb,.0032,18,3,.0021,1.11)
-        if(j%4===0){
-          const end=f(...mix(r0,p0,.35+R()*.65)),bend=mix(pa,end,.52)
-          bend[1]+=.011
-          span(pa,bend,.00177,18,3)
-          span(bend,end,.00172,18,3,.00024)
-        }
-      }
-      seed=state
-      for(let j=0;j<count*3+4;j++)R()
-      return
-    }
     if(ratio>=.91){quad(a,b,d,e,4,.72,1.35);return}
-    // Each strip has a single clipped edge and a continuous UV field, no coplanar shard faces.
-    let prev=ratio*.13
-    for(let i=0;i<count;i++){
-      const u=i/count,v=(i+1)/count,w=u+(.28+R()*.44)/count
-      const peak=ratio*(.31+R()*.54),end=ratio*(.065+.155*R())
-      const B=cell[+detail],idx=B.p.length/3,at=uv[4]
-      for(const [a0,b0] of [[u,0],[v,0],[v,end],[w,peak],[u,prev]])vert(B,f(a0,b0),at,a0,b0,.89)
-      B.i.push(idx,idx+1,idx+3,idx+1,idx+2,idx+3,idx,idx+3,idx+4);prev=end
-    }
-    const cut=.62+ratio*.25
-    tri(e,f(.08+R()*.3,1),f(0,cut+.085*R()),4,1.06)
-    tri(d,f(1,cut+.084*R()),f(.62+R()*.32,1),4,.97)
+    const state=seed,B=cell[+detail]
+    shardProfile(R,ratio,(...pts)=>{
+      const idx=B.p.length/3
+      for(const pt of pts)vert(B,f(...pt),uv[4],pt[0],pt[1],featured?1.03:.91)
+      B.i.push(idx,idx+1,idx+2)
+    })
+    seed=state
+    for(let i=0;i<count*3+4;i++)R()
   }
   function projector(u,h,v,r,k,smashed=false) {
     const n=14

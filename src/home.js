@@ -4,7 +4,7 @@ import {seed,paper,texture} from './core.js';
 // North Court. Room coordinates start at the stairwell block's lot centre.
 export function homes(ctx){
  const {T,mat,wild,sign}=ctx,R=seed(820039),{PI,sin,cos,hypot}=Math,H=PI*.5;
- const plaster=c=>mat(c,'concrete'),wood=c=>mat(c,'wood'),metal=c=>mat(c,'rust');
+ const plaster=c=>mat(c,'plain'),wood=c=>mat(c,'wood'),metal=c=>mat(c,'rust');
  const cream=plaster(0xe4ddca),grey=plaster(0xb7b5a9),dark=plaster(0x736e63),jade=plaster(0x788673),mint=plaster(0xa6b8a7),sand=plaster(0xb09d7c),peach=plaster(0xc89372),coal=plaster(0x413d37),tile=plaster(0xbfc6bf);
  const birch=wood(0xc2986c),oak=wood(0x906441),walnut=wood(0x694730),char=wood(0x524338);
  const iron=metal(0x814e35),rust=metal(0xa46c49),enamel=metal(0xd2ccb7),rail=metal(0x53504b),teal=metal(0x416461),brass=metal(0xb89c62);
@@ -135,8 +135,8 @@ export function homes(ctx){
   for(let j=0;j<4;j++){
    let d=(w-.97)/4,u=x+(j-1.5)*d;
    if(j!==0&&R()>.14)b(u-d*.5,1.79,z,.074,1.9,.13,teal);
-   if(R()<.46)b(u,2.48,z,d,.44,.036,glass);
-   if(!ruined&&R()<.32)b(u,1.59,z,d,1.32,.036,glass);
+   if(R()<.46)b(u,2.48,z,d,.44,.012,mat(0x527477,'pane'));
+   if(!ruined&&R()<.32)b(u,1.59,z,d,1.32,.012,mat(0x527477,'pane'));
   }
   if(ruined&&R()<.52)b(x-.66,1.55,edge,1.03,1.47,.072,teal,.29,sg*.21,.38);
   if(R()<.38)ivy(x+R()*1.2,2.94,edge,1.91,.92,sg>0?0:PI)
@@ -164,7 +164,7 @@ export function homes(ctx){
     for(let d of [-1,1])wall(i*12.61,v+d*2.36,.34,1.83,1.28,level?grey:jade,.92);
     b(i*12.61,1.81,v,.14,1.83,.11,teal);
     b(i*12.61,2.02,v,.16,.081,3.54,teal);
-    if(R()<.57)b(i*12.61,2.4,v+.84,.052,.69,1.67,glass);
+    if(R()<.57)b(i*12.61,2.4,v+.84,.014,.69,1.67,mat(0x527477,'pane'));
    }
    for(let u of [-12.22,-7.53,7.53,12.22])b(u,1.7,i*9.21,.23,3.38,.18,grey)
   }
@@ -228,6 +228,14 @@ export function homes(ctx){
   b(6.52,2.458,-3.49,.31,.152,2.47,oak);
   wall(5.58,-2.22,1.91,2.37,.092,teal,0,.115);
   ch(5.63,1.72,-2.27,1.46,.79,.069,green,.12,0,0,.018);
+  // Raised trim on both faces, aligned to the original leaf and its collision box.
+  for(const d of [-1,1]){
+   const join=(u,y,w,h,t,m)=>ch(5.58+u*cos(.115)+d*.054*sin(.115),y,-2.22-u*sin(.115)+d*.054*cos(.115),w,h,t,m,.115,0,0,.006)
+   for(const u of [-.871,0,.871])join(u,1.18,.065,2.29,.032,oak)
+   for(const v of [.102,.941,1.254,2.273])join(0,v,1.82,.076,.035,oak)
+   for(const u of [-.43,.43])join(u,.518,.706,.648,.021,jade)
+   if(d===1)for(const v of [.27,1.19,2.08])rod(6.498,v,-2.344,6.498,v+.15,-2.344,.029,brass,10)
+  }
   // Brass escutcheon backplate, spindle and lever handle on the 201 door.
   ch(4.81,1.08,-2.31,.072,.22,.024,brass,.115,0,0,.008);
   rod(4.81,1.11,-2.31,4.81,1.11,-2.41,.015,brass,10);

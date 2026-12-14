@@ -102,7 +102,7 @@ export function rings(ctx,tower){
     const clr=['#723327','#305658','#795627','#3d4149','#8c622d','#33554a'][k]
     const board=(a,b,v,W,H,txt)=>tag(X(u+a,F(v)),y+b,Z(u+a,F(v)),W,H,txt,yaw,clr)
     const shelter=(b,v,W,D)=>ctx.coverBlock(X(u,F(v)),Z(u,F(v)),dx?W:D,dx?D:W,y+b)
-    if(districtShop({part,beam,bar,exhibit,board,idx,x:X(u,0),z:Z(u,0),paint,oak,metal,red,ochre,stone,slate,bone,teal,green,window,cover:shelter}))continue
+    if(districtShop({part,beam,bar,exhibit,board,idx,x:X(u,0),z:Z(u,0),paint,oak,metal,red,ochre,stone,slate,bone,teal,green,window,clear:mat(0x567777,"pane"),cover:shelter}))continue
     // An open shop below apartments, with an alley through the colonnade.
     const height=5.1+3.46*(1+(k+links.length)%4)
     part(0,0,11.44,20.72,4.52,.38,stone)
@@ -123,16 +123,20 @@ export function rings(ctx,tower){
     const cover=(b,v,W,D)=>ctx.coverBlock(X(u,F(v)),Z(u,F(v)),dx?W:D,dx?D:W,y+b)
     beam(0,4.51,6.06,21.13,.37,11.64,slate);cover(4.7,6.06,21.13,11.64)
     beam(0,4.04,4.04,20.24,.92,.44,stone)
-    board(0,3.89,1.3,7.7,1.17,names[k].split('').join(' '))
-    for(let a of [-3,3])beam(a,4.19,1.41,.1,.63,.1,metal)
+    board(0,3.88,1.12,7.5,.84,names[k].split('').join(' '))
+    for(let a of [-3,3])beam(a,4.20,1.24,.09,.28,.22,metal)
     board(0,2.41,11.16,4.04,1.08,['取件凭底片编号','停收冬衣　只补不换','早茶供应至九点','值守频率　97.8','借期已延至明春','请自带玻璃瓶'][k])
-    for(let j=-9;j<=9;j++)beam(j*1.06,3.39,3.03,1.04,.12,1.62,j%2?paint:bone)
-    beam(0,(height+4.68)/2,7.18,19.82,height-4.68,8.69,stone)
+    for(let j=-9;j<=9;j++)beam(j*1.06,3.34,3.03,1.04,.12,1.62,j%2?paint:bone)
+    beam(0,(height+4.68)/2,7.39,19.82,height-4.68,8.27,stone)
     cover(height,7.18,19.82,8.69)
     for(let b=5;b<height-1;b+=3.46){
      for(let j=-3;j<=3;j++){
-      beam(j*2.73,b+1.51,2.79,2.16,2.16,.19,window)
-      beam(j*2.73+.26,b+1.51,2.65,.094,2.19,.15,paint)
+      beam(j*2.73,b+1.51,3.126,2.16,2.16,.034,window)
+      beam(j*2.73,b+2.993,3.025,2.734,.81,.48,stone)
+      beam(j*2.73,b+.365,3.016,2.73,.14,.53,stone)
+      beam(j*2.73,b+.439,2.913,2.26,.084,.775,slate)
+      for(let d of [-1,1])beam(j*2.73+d*1.218,b+1.51,3.017,.28,2.166,.51,stone)
+      beam(j*2.73+.26,b+1.51,3.049,.094,2.19,.172,paint)
       if((j+k)%3===0)beam(j*2.73,b+1.93,2.47,2.17,1.33,.25,paint)
      }
      beam(0,b+.16,2.12,20.22,.31,1.74,slate)
@@ -169,8 +173,12 @@ export function rings(ctx,tower){
      }
      for(let v=0;v<8;v++)beam(0,5.5,2+1.24*v,20.12,.21,.65,v%2?metal:frame)
     }
-    part(0,0,11.36,19.1,4.97,.2,stone)
-    for(let j=-4;j<=4;j++){beam(j*2.08,2.77,11.204,1.77,2.38,.19,window);beam(j*2.08,2.77,11.05,.072,2.36,.174,frame)}
+    part(0,0,11.36,19.1,1.58,.26,stone)
+    beam(0,4.465,11.36,19.1,1.01,.26,stone)
+    beam(0,1.58,11.32,19.13,.09,.43,slate)
+    for(let i=-4;i<4;i++)beam((i+.5)*2.08,2.77,11.36,.31,2.38,.29,frame)
+    for(let side of [-1,1])beam(side*9.375,2.77,11.36,.35,2.38,.28,frame)
+    for(let j=-4;j<=4;j++){beam(j*2.08,2.77,11.374,1.77,2.38,.014,mat(0x46635c,'pane'));beam(j*2.08,2.77,11.321,.072,2.36,.174,frame)}
     beam(0,4.95,2.1,20.36,.47,.54,metal)
    }
    if(t!==4)for(let a of [-2,2])beam(a,4.73,2.13,.061,.74,.071,metal)
@@ -587,13 +595,21 @@ export function rings(ctx,tower){
    tag(X,h+3.99,front-.14*sz,6.49,.91,txt,rot,odd?'#664335':'#365650')
    for(let j=0;j<floors-1;j++){
     const y=h+4.78+j*3.86,w=W-j*1.52
-    B(X,y+1.9,Z,w,3.8,w,stone)
+    B(X,y+1.9,Z,w-.72,3.8,w-.72,stone)
+    B(X,y+.31,Z,w,.62,w,stone)
+    B(X,y+3.44,Z,w-.012,.72,w-.012,stone)
+    for(let c of [-1,1])for(let d of [-1,1])
+     B(X+c*w*.4665,y+1.85,Z+d*w*.4665,w*.067,2.46,w*.067,stone)
     for(let a of [-1,1]){
      for(let k=-2;k<=2;k++){
-      B(X+w*.183*k,y+1.85,Z+a*w*.5,w*.134,2.45,.19,window)
-      B(X+a*w*.5,y+1.85,Z+w*.183*k,.19,2.45,w*.134,window)
+      B(X+w*.183*k,y+1.85,Z+a*(w*.5-.228),w*.134,2.47,.038,window)
+      if(k<2){
+       B(X+w*.183*(k+.5),y+1.85,Z+a*(w*.5-.17),w*.049,2.46,.39,stone)
+       B(X+a*(w*.5-.17),y+1.85,Z+w*.183*(k+.5),.39,2.46,w*.049,stone)
+      }
+      B(X+a*(w*.5-.228),y+1.85,Z+w*.183*k,.038,2.47,w*.134,window)
       if((j+index+k)%2===0){
-       B(X+w*.183*k,y+1.87,Z+a*(w*.5+.167),.072,2.63,.27,metal)
+       B(X+w*.183*k,y+1.87,Z+a*(w*.5-.121),.072,2.63,.27,metal)
        B(X+w*.183*k,y+3.13,Z+a*(w*.5+.38),w*.15,.22,.93,paint)
       }
      }

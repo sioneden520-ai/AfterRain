@@ -56,6 +56,7 @@ import {cinema} from './cinema.js'
 import {clocktower} from './clocktower.js'
 import {shrine} from './shrine.js'
 import {drydock} from './drydock.js'
+import {courtyard} from './courtyard.js'
 import {wind} from './wind.js'
 import {air} from './air.js'
 
@@ -88,7 +89,7 @@ async function boot(){
  await loading(51,'正在搭建高炉和东岭风电站');foundry(ctx);wind(ctx);
  await loading(58,'正在还原码头与航站楼');docks(ctx);air(ctx);
  await loading(63,'正在铺设河道与荒野');outskirts(ctx);fractures(ctx);groundcover(ctx);
- storeys(ctx);ctx.finish();const tower=spire(ctx);strata(ctx);aftermath(ctx);highway(ctx);southWorks(ctx);sunCourts(ctx);market(ctx);depot(ctx);cinema(ctx);clocktower(ctx);shrine(ctx);drydock(ctx);const power=lantern(ctx,loaded?.power);counters(ctx);const gallery=exhibits(ctx);
+ storeys(ctx);ctx.finish();const tower=spire(ctx);strata(ctx);aftermath(ctx);highway(ctx);southWorks(ctx);sunCourts(ctx);market(ctx);depot(ctx);cinema(ctx);clocktower(ctx);shrine(ctx);drydock(ctx);courtyard(ctx);const power=lantern(ctx,loaded?.power);counters(ctx);const gallery=exhibits(ctx);
  let taken=[...new Set((loaded?.taken||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<sites.length))],target=loaded?.target??0;
  if(!sites[target]||taken.includes(target))target=sites.findIndex((s,i)=>!taken.includes(i));
  const markSignal=recorders(ctx),mark=list=>{markSignal(list);sites.forEach((s,i)=>s.collected=list.includes(i))};mark(taken);
@@ -333,6 +334,8 @@ async function boot(){
  btn('cinemaStop',()=>{person.set(-420,441,0,0,.12);power.state.guide=false;save();resume();tip('南岸露天影院　·　露天银幕与老放映室，可绕行长椅找字条',4800)});
  btn('shrineStop',()=>{person.set(-453,364,0,-Math.PI*.5,.12);power.state.guide=false;save();resume();tip('临江水神庙　·　穿过东牌坊步入水神正殿与古戏台，西侧石碑可阅读',4800)});
  btn('drydockStop',()=>{person.set(-306,452,0,Math.PI,.15);power.state.guide=false;save();resume();tip('南岸修船坞　·　搁浅的临川货 07 号与 15 米龙门吊，轨道旁留有调度志',4800)});
+ btn('courtyardHome',()=>{person.set(-196,214,0,0,.06);power.state.guide=false;save();resume();tip('桂花苑老小区　·　步入 1 单元即可走进 101 / 102 与二楼 201 / 202 四户人家',5400)});
+ btn('northHome',()=>{person.set(-252,-237,.16,0,.06);power.state.guide=false;save();resume();tip('北院公寓　·　走入居民楼可上二楼参观住户客厅卧室，楼下公告栏可按 E 阅读',5400)});
  let backToItem=null
  function remember(entry){if(!collected.has(entry[1])){collected.add(entry[1]);save()}}
  function findPage(){

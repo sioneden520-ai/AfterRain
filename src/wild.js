@@ -168,7 +168,7 @@ export function makeWild(ctx) {
     grain.putImageData(data,0,0);
     p.globalCompositeOperation='source-atop';p.fillStyle=p.createPattern(grain.canvas,'repeat');
     p.fillRect(0,0,2048,2048);
-    const tex=texture(p,'Riparian canopy & understory');tex.anisotropy=4;return tex
+    const tex=texture(p,'Riparian canopy & understory');tex.anisotropy=16;return tex
   }
   function bark(){
     const w=512,h=1024,p=canvas(w,h),data=p.createImageData(w,h);
@@ -190,7 +190,7 @@ export function makeWild(ctx) {
       data.data[ix]=a*(m>.68?.91:1.09);data.data[ix+1]=a*(m>.68?1.04:.94);data.data[ix+2]=a*(m>.68?.55:.78);data.data[ix+3]=255;
     }
     p.putImageData(data,0,0);
-    const tex=texture(p,'Fissured bark');tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=2;return tex
+    const tex=texture(p,'Fissured bark');tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=16;return tex
   }
   const cells=new Map(),cellSize=54;
   function group(x,z,kind){

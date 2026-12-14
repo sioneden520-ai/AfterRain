@@ -2,7 +2,48 @@ import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export function seed(n){return ()=>{n|=0;n=n+0x6D2B79F5|0;let v=Math.imul(n^n>>>15,1|n);v=v+Math.imul(v^v>>>7,61|v)^v;return ((v^v>>>14)>>>0)/4294967296}}
 export function paper(w,h=w){let c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d',{willReadFrequently:true})}
-export function texture(c,n=1,srgb=true){let t=new T.CanvasTexture(c.canvas);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=n;if(srgb)t.colorSpace=T.SRGBColorSpace;return t}
+export function texture(c,n=1,srgb=true){let t=new T.CanvasTexture(c.canvas);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=n>=4?16:n;if(srgb)t.colorSpace=T.SRGBColorSpace;return t}
+export function makeNormalMap(src,strength=1.6,maxDim=512){
+ const canvas=src.canvas||src,sw=canvas.width||512,sh=canvas.height||512;
+ const w=Math.min(maxDim,sw),h=Math.min(maxDim,sh);
+ let ctx2;
+ if(w===sw&&h===sh&&src.getImageData)ctx2=src;
+ else{
+  ctx2=paper(w,h);
+  try{ctx2.drawImage(canvas,0,0,sw,sh,0,0,w,h)}catch{}
+ }
+ const raw=ctx2.getImageData(0,0,w,h).data;
+ const lum=new Float32Array(w*h);
+ for(let i=0,j=0;i<lum.length;i++,j+=4)lum[i]=(raw[j]*.299+raw[j+1]*.587+raw[j+2]*.114)/255;
+ const out=new Uint8Array(w*h*4);
+ const wm=w-1,hm=h-1,wPow=(w&wm)===0,hPow=(h&hm)===0;
+ const at=(x,y)=>{
+  const xx=wPow?(x&wm):((x%w)+w)%w;
+  const yy=hPow?(y&hm):((y%h)+h)%h;
+  return lum[yy*w+xx];
+ };
+ for(let y=0;y<h;y++){
+  for(let x=0;x<w;x++){
+   const tl=at(x-1,y-1),tc=at(x,y-1),tr=at(x+1,y-1);
+   const ml=at(x-1,y),mr=at(x+1,y);
+   const bl=at(x-1,y+1),bc=at(x,y+1),br=at(x+1,y+1);
+   const dx=((tr+2*mr+br)-(tl+2*ml+bl))*strength;
+   const dy=((bl+2*bc+br)-(tl+2*tc+tr))*strength;
+   const nx=-dx,ny=dy,nz=1;
+   const inv=1/Math.hypot(nx,ny,nz);
+   const k=(y*w+x)*4;
+   out[k]=Math.max(0,Math.min(255,Math.round((nx*inv*.5+.5)*255)));
+   out[k+1]=Math.max(0,Math.min(255,Math.round((ny*inv*.5+.5)*255)));
+   out[k+2]=Math.max(0,Math.min(255,Math.round((nz*inv*.5+.5)*255)));
+   out[k+3]=255;
+  }
+ }
+ const t=new T.DataTexture(out,w,h);
+ t.flipY=true;
+ t.wrapS=t.wrapT=T.RepeatWrapping;
+ t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;
+ t.anisotropy=16;t.needsUpdate=true;return t;
+}
 export function noiseMap(w=512){
  const rand=seed(76812),d=new Uint8Array(w*w*4);
  for(let c=0;c<4;c++){
@@ -56,13 +97,13 @@ export function noiseMap(w=512){
    const seam=plankX<2||plankY<2?.68:(plankX===2||plankY===2?1.08:1);
    const plankShift=((px>>7)*29+(py>>9)*17)%19-9;
    const ring=Math.sin(px*.28+a*.065+Math.sin(py*.018)*3.8)*18+Math.sin(px*.85+b*.04)*6;
-   v=(v*.62+streak*.38+ring+plankShift)*seam;
+   v=(v*.78+streak*.22+ring*.63+plankShift)*(.72+.28*seam);
   }else if(kind==='concrete'){
    // Crisp poured architectural formwork panels with subtle bevel highlight and fine stone aggregate.
    const bx=px%256,by=py%128;
    const groove=(by<2||bx<2)?.76:(by===2||bx===2)?1.07:1;
    const panelTint=((((px>>8)*13+(py>>7)*7)&7)-3.5)*2.4;
-   v=(v+panelTint+fine*.09)*groove;
+   v=(v+panelTint+fine*.04)*(.56+.44*groove);
   }else if(kind==='moss'){
    v=166+(b-126)*.42+(c-125)*.38+fine*.24+micro*.16;
   }else if(kind==='plain'){
@@ -71,7 +112,7 @@ export function noiseMap(w=512){
   }else if(kind==='rust'){
    const rx=px%256,ry=py%256;
    const plate=(rx<2||ry<2)?.74:(rx===2||ry===2)?1.09:1;
-   v=(v+fine*.11)*plate;
+   v=(v+fine*.07)*(.87+.13*plate);
   }
   d[i]=Math.min(255,Math.max(0,v+stain*20));
   d[i+1]=Math.min(255,Math.max(0,v*(1-stain*.44)));
@@ -118,18 +159,192 @@ export function noiseMap(w=512){
    p.fillRect(r()*S,r()*S,r()*1.8+.3,r()**3*(kind==='wood'?96:kind==='rust'?28:18)+.4)
   }
  }
- maps[kind]=texture(p,8)
+ maps[kind]=texture(p,8);
+ if(kind!=='glass'){
+  const str=kind==='wood'?1.8:kind==='rust'?1.7:kind==='moss'?1.9:kind==='concrete'?1.45:0.95;
+  (maps._norm??={})[kind]=makeNormalMap(p,str,512);
+ }
  }
  return maps
 }
 export function createContext(scene){
  const rand=seed(41732),noise=noiseMap(),maps=surfaces(noise),materials=new Map(),templates=new Map(),groups=new Map(),cbs=[],blocks=[],grid=new Map();
+ // Distinct batch for glazing across real openings. Closed shells retain parallax interiors.
+ maps.pane=maps.glass.clone();
  function mat(color,kind='plain'){const key=kind+color;if(!materials.has(key))materials.set(key,new T.MeshLambertMaterial({color,map:maps[kind]||null}));return materials.get(key)}
  function sign(text,w,h,bg,fg){
- let p=paper(Math.min(1536,Math.round(w/h*192)),192),W=p.canvas.width;
- p.fillStyle=bg;p.fillRect(0,0,W,192);p.textAlign='center';p.textBaseline='middle';p.fillStyle=fg;p.font='bold 114px "Microsoft YaHei"';p.fillText(text,W/2,99,W*.9);p.strokeStyle=fg;p.globalAlpha=.6;p.lineWidth=3;p.strokeRect(9,9,W-18,174);let r=seed(W);
- for(let j=0;j<1200;j++){p.fillStyle=r()<.5?'#181c12':'#c5c6ac';p.globalAlpha=r()*.4;p.fillRect(r()*W,r()*192,r()*4,r()**4*26+1)}
- return new T.MeshLambertMaterial({map:texture(p,8)})
+ const H=384,W=Math.max(256,Math.min(2048,Math.round(w/h*H))),p=paper(W,H);
+ let hash=2166136261;
+ for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+ hash=(hash^Math.round(w*37)^Math.round(h*91))>>>0;
+ const r=seed(hash||1337),s=String(text||'');
+ // Pick authentic era/material archetype from text semantics, aspect ratio & deterministic hash.
+ const isNote=h>=w*.72||/[记志条纸示]|手记|碑记/.test(s);
+ const isTemple=!isNote&&/[庙神戏渡楼亭澜堂茶书药馆巷桥仙居]/.test(s);
+ const isEnamel=!isNote&&!isTemple&&/[厂船坞电车泵货库站线梯号F入出通桥煤气水厂]/.test(s);
+ const isHazard=!isNote&&/[避难禁止小心应急停水尺]/.test(s);
+ const isShop=!isNote&&!isTemple&&!isEnamel&&/[影市铺店饭酒咖百货理发照相糖果面粉食糕点底片维修样张]/.test(s);
+ const isCivic=!isNote&&!isTemple&&!isEnamel&&!isShop&&/[上都大道广场礼堂穹顶巨像纪念登记庭园水街]/.test(s);
+ const style=isNote?2:isHazard?6:isTemple?0:isEnamel?1:isShop?3:isCivic?4:(hash%3===0?5:hash%3===1?1:3);
+
+ // Base fill with subtle directional sun-fade gradient so no sign looks like flat MS Paint.
+ const g0=p.createLinearGradient(0,0,0,H);
+ g0.addColorStop(0,bg);g0.addColorStop(1,bg);
+ p.fillStyle=g0;p.fillRect(0,0,W,H);
+ const fadeTop=p.createLinearGradient(0,0,0,H);
+ fadeTop.addColorStop(0,'rgba(255,248,230,.12)');fadeTop.addColorStop(.45,'rgba(0,0,0,0)');fadeTop.addColorStop(1,'rgba(12,14,10,.26)');
+ p.fillStyle=fadeTop;p.fillRect(0,0,W,H);
+
+ const clean=s.trim();
+ if(style===0){
+  // 0: Traditional carved wood plaque (古匾额) — wood grain planks, stepped corner fretwork, calligraphy & red seal.
+  for(let y=0;y<H;y+=6){p.fillStyle=y%12?'rgba(18,12,8,.10)':'rgba(245,232,200,.04)';p.fillRect(0,y,W,2)}
+  p.strokeStyle=fg;p.globalAlpha=.78;p.lineWidth=7;p.strokeRect(18,18,W-36,H-36);
+  p.lineWidth=2.5;p.strokeRect(30,30,W-60,H-60);
+  // Corner fretwork L-brackets
+  const cSz=34;
+  for(const [cx,cy,dx,dy] of [[30,30,1,1],[W-30,30,-1,1],[30,H-30,1,-1],[W-30,H-30,-1,-1]]){
+   p.fillStyle=fg;p.globalAlpha=.55;p.fillRect(cx,cy,dx*cSz,dy*6);p.fillRect(cx,cy,dx*6,dy*cSz);
+  }
+  p.globalAlpha=1;p.textAlign='center';p.textBaseline='middle';
+  const fs=Math.round(H*.52);
+  p.font='700 '+fs+'px "KaiTi","STKaiti","FangSong","SimSun",serif';
+  p.fillStyle='rgba(10,8,6,.55)';p.fillText(clean,W/2+5,H/2+6,W*.82);
+  p.fillStyle=fg;p.fillText(clean,W/2,H/2+1,W*.82);
+  // Small vermilion chop seal on left or right margin
+  if(W>420){
+   const sx=hash&1?56:W-92;
+   p.fillStyle='rgba(154,46,34,.82)';p.fillRect(sx,H*.56,34,58);
+   p.strokeStyle='rgba(240,224,186,.65)';p.lineWidth=2;p.strokeRect(sx+3,H*.56+3,28,52);
+  }
+ }else if(style===1){
+  // 1: Vintage riveted enamel industrial/transit sign (复古搪瓷牌) — header stripe, 4 rusted bolts, heavy bold sans.
+  p.fillStyle='rgba(255,255,255,.09)';p.fillRect(0,0,W,H*.14);
+  p.fillStyle=fg;p.globalAlpha=.85;p.fillRect(0,22,W,9);p.fillRect(0,H-31,W,9);
+  p.globalAlpha=1;
+  // Left colored industrial badge block on wide signs
+  const hasBadge=W>680;
+  if(hasBadge){
+   p.fillStyle='rgba(0,0,0,.22)';p.fillRect(28,46,120,H-92);
+   p.strokeStyle=fg;p.lineWidth=3;p.strokeRect(32,50,112,H-100);
+   p.fillStyle=fg;p.textAlign='center';p.textBaseline='middle';
+   p.font='700 44px "Arial Narrow",Arial,sans-serif';
+   p.fillText(String((hash%89)+10),88,H/2-18);
+   p.font='600 22px monospace';p.fillText('LCN',88,H/2+34);
+  }
+  p.textAlign='center';p.textBaseline='middle';p.fillStyle=fg;
+  p.font='700 '+Math.round(H*.46)+'px "SimHei","Microsoft YaHei",sans-serif';
+  const tx=hasBadge?(W+150)/2:W/2,tw=hasBadge?W-210:W*.86;
+  p.fillText(clean,tx,H/2+3,tw);
+  // 4 corner rivets with rust drips
+  for(const [rx,ry] of [[24,48],[W-24,48],[24,H-48],[W-24,H-48]]){
+   p.fillStyle='#3b2d22';p.beginPath();p.arc(rx,ry,9,0,6.283);p.fill();
+   p.fillStyle='#8c7e6a';p.beginPath();p.arc(rx-2,ry-2,4,0,6.283);p.fill();
+   const rg=p.createLinearGradient(0,ry,0,ry+120);
+   rg.addColorStop(0,'rgba(118,52,22,.65)');rg.addColorStop(1,'rgba(118,52,22,0)');
+   p.fillStyle=rg;p.fillRect(rx-7,ry+4,14,120);
+  }
+ }else if(style===2){
+  // 2: Weathered paper notice / pinned scrap (手写旧纸告示) — ruled notebook lines, tape corners, red stamp.
+  for(let y=58;y<H-26;y+=38){p.fillStyle='rgba(70,62,48,.16)';p.fillRect(24,y,W-48,2)}
+  // Masking tape strips holding top corners
+  for(const [tx,ang] of [[42,-.38],[W-42,.38]]){
+   p.save();p.translate(tx,28);p.rotate(ang);
+   p.fillStyle='rgba(222,206,162,.62)';p.fillRect(-38,-14,76,28);p.restore();
+  }
+  // Vertical or wrapped header layout for paper notes
+  p.textAlign='center';p.textBaseline='middle';p.fillStyle=fg;
+  const fs=Math.min(Math.round(H*.24),Math.round(W*.22));
+  p.font='700 '+fs+'px "FangSong","KaiTi","SimSun",serif';
+  p.fillText(clean,W/2,H*.36,W*.84);
+  // Faux handwritten body lines below title
+  p.fillStyle=fg;p.globalAlpha=.42;
+  for(let k=0;k<4;k++)p.fillRect(36,H*.56+k*30,(W-72)*(.55+r()*.42),5);
+  // Faded red ink circular stamp
+  p.globalAlpha=.48;p.strokeStyle='#9b3328';p.lineWidth=4;
+  p.beginPath();p.arc(W*.76,H*.76,34,0,6.283);p.stroke();
+  p.globalAlpha=1;
+ }else if(style===3){
+  // 3: 1980s-90s commercial ribbed lightbox / tile-cell shopfront (复古商业灯箱)
+  for(let x=0;x<W;x+=28){p.fillStyle='rgba(0,0,0,.07)';p.fillRect(x,0,4,H)}
+  // Darkened dead fluorescent tube zone on one side for 327-year decay
+  const deadX=(hash&1)?0:W*.58;
+  const dg=p.createLinearGradient(deadX,0,deadX+W*.42,0);
+  dg.addColorStop(0,'rgba(8,12,10,.42)');dg.addColorStop(1,'rgba(8,12,10,0)');
+  p.fillStyle=dg;p.fillRect(deadX,0,W*.42,H);
+  // Divided character medallions if short Chinese shop title (3..6 chars without spaces)
+  const chars=[...clean.replace(/\s+/g,'')];
+  if(chars.length>=3&&chars.length<=6&&W>520){
+   const cell=Math.min(H*.74,(W-80)/chars.length),gap=14,tot=chars.length*cell+(chars.length-1)*gap,sx=(W-tot)/2;
+   p.textAlign='center';p.textBaseline='middle';
+   for(let k=0;k<chars.length;k++){
+    const cx=sx+k*(cell+gap);
+    p.fillStyle='rgba(0,0,0,.18)';p.fillRect(cx,H/2-cell/2,cell,cell);
+    p.strokeStyle=fg;p.globalAlpha=.72;p.lineWidth=4;p.strokeRect(cx+4,H/2-cell/2+4,cell-8,cell-8);
+    p.globalAlpha=1;p.fillStyle=fg;
+    p.font='700 '+Math.round(cell*.64)+'px "SimSun","Microsoft YaHei",serif';
+    p.fillText(chars[k],cx+cell/2,H/2+3,cell*.85);
+   }
+  }else{
+   p.strokeStyle=fg;p.globalAlpha=.65;p.lineWidth=6;p.strokeRect(14,14,W-28,H-28);
+   p.globalAlpha=1;p.textAlign='center';p.textBaseline='middle';p.fillStyle=fg;
+   p.font='700 '+Math.round(H*.48)+'px "Microsoft YaHei","SimHei",sans-serif';
+   p.fillText(clean,W/2,H/2+4,W*.86);
+  }
+ }else if(style===4){
+  // 4: Upper Capital brushed bronze / carved stone civic plaque (上城石刻铜牌)
+  for(let y=0;y<H;y+=3){p.fillStyle=y%6?'rgba(255,250,230,.04)':'rgba(0,0,0,.05)';p.fillRect(0,y,W,1)}
+  p.strokeStyle=fg;p.globalAlpha=.45;p.lineWidth=3;
+  p.beginPath();p.moveTo(40,42);p.lineTo(W-40,42);p.moveTo(40,H-42);p.lineTo(W-40,H-42);p.stroke();
+  // Diamond civic ornaments flanking text
+  for(const dx of [44,W-44]){
+   p.save();p.translate(dx,H/2);p.rotate(.785);p.fillStyle=fg;p.globalAlpha=.55;p.fillRect(-10,-10,20,20);p.restore();
+  }
+  p.globalAlpha=1;p.textAlign='center';p.textBaseline='middle';
+  p.font='600 '+Math.round(H*.44)+'px "SimSun","Songti SC",Georgia,serif';
+  p.fillStyle='rgba(0,0,0,.45)';p.fillText(clean,W/2+3,H/2+4,W*.78);
+  p.fillStyle=fg;p.fillText(clean,W/2,H/2+1,W*.78);
+ }else if(style===5){
+  // 5: Hand-painted weathered plank board (手绘木板牌)
+  for(let b=1;b<3;b++){p.fillStyle='rgba(12,10,8,.42)';p.fillRect(0,b*H/3,W,4);p.fillStyle='rgba(255,244,220,.12)';p.fillRect(0,b*H/3+4,W,2)}
+  p.save();p.translate(W/2,H/2);p.rotate((r()-.5)*.025);
+  p.textAlign='center';p.textBaseline='middle';p.fillStyle=fg;
+  p.font='700 '+Math.round(H*.48)+'px "KaiTi","SimSun",serif';
+  p.fillText(clean,0,2,W*.86);p.restore();
+ }else{
+  // 6: Municipal stenciled hazard/emergency steel plate (市政警示铁皮牌)
+  p.save();p.beginPath();p.rect(0,0,64,H);p.rect(W-64,0,64,H);p.clip();
+  p.fillStyle=fg;p.globalAlpha=.28;
+  for(let k=-H;k<H*2;k+=36){p.beginPath();p.moveTo(0,k);p.lineTo(W,k-90);p.lineTo(W,k-72);p.lineTo(0,k+18);p.fill()}
+  p.restore();
+  p.strokeStyle=fg;p.globalAlpha=.75;p.lineWidth=5;p.strokeRect(72,22,W-144,H-44);
+  p.globalAlpha=1;p.textAlign='center';p.textBaseline='middle';p.fillStyle=fg;
+  p.font='700 '+Math.round(H*.45)+'px "SimHei","Microsoft YaHei",sans-serif';
+  p.fillText(clean,W/2,H/2+2,W-180);
+ }
+
+ // Shared 327-year weathering: vertical rain streaks, chipped paint, corner moss & surface speckles.
+ for(let j=0;j<24;j++){
+  const sx=r()*W,sw=4+r()*22,sh=40+r()*H*.85;
+  const rg=p.createLinearGradient(0,0,0,sh);
+  rg.addColorStop(0,r()<.6?'rgba(20,22,14,.32)':'rgba(98,52,24,.28)');rg.addColorStop(1,'rgba(20,22,14,0)');
+  p.fillStyle=rg;p.fillRect(sx,0,sw,sh);
+ }
+ // Moss creeping along top & bottom edges
+ for(let j=0;j<18;j++){
+  const mx=r()*W,my=r()<.7?r()*28:H-r()*28,mr=10+r()*26;
+  const mg=p.createRadialGradient(mx,my,2,mx,my,mr);
+  mg.addColorStop(0,'rgba(48,66,28,.45)');mg.addColorStop(1,'rgba(48,66,28,0)');
+  p.fillStyle=mg;p.fillRect(mx-mr,my-mr,mr*2,mr*2);
+ }
+ for(let j=0;j<1800;j++){
+  p.fillStyle=r()<.55?'#181c12':'#d4d0b8';p.globalAlpha=r()*.28;
+  p.fillRect(r()*W,r()*H,1+r()*4,1+r()**4*34);
+ }
+ p.globalAlpha=1;
+ const rough=style===1?.48:style===4?.56:style===3?.42:style===2?.92:.82;
+ const metal=style===1?.24:style===4?.34:style===6?.22:.03;
+ return new T.MeshStandardMaterial({map:texture(p,16),roughness:rough,metalness:metal})
  }
  function block(x,z,w,d,y0=0,y1=2,ry=0){
  if(![x,z,w,d,y0,y1,ry].every(Number.isFinite)||w<=0||d<=0||y1<=y0)return;
@@ -165,8 +380,9 @@ export function createContext(scene){
  const id=(simple?'k'+(m.map?.uuid||'flat'):m.uuid)+'|'+Math.floor((x+22)/44)+'|'+Math.floor((z+22)/44);
  let b=groups.get(id);
  if(!b){let use=m;if(simple){use=m.clone();use.color.copy(white);use.vertexColors=true}
- groups.set(id,b={p:[],n:[],uv:[],sz:[],col:[],i:[],m:use,simple,glass:m.map===maps.glass})}
+ groups.set(id,b={p:[],n:[],uv:[],sz:[],sd:[],col:[],i:[],m:use,simple,glass:m.map===maps.glass||m.map===maps.pane})}
  const pos=geo.attributes.position,norm=geo.attributes.normal,uv=geo.attributes.uv,off=b.p.length/3,ix=geo.index;
+ const seedX=Math.round(x*1.7+z*.9),seedY=Math.round(z*1.9-y*2.3);
  M.compose(P.set(x,y,z),q,S.set(sx,sy,sz));
  for(let j=0;j<pos.count;j++){
  V.fromBufferAttribute(pos,j).applyMatrix4(M);
@@ -175,10 +391,10 @@ export function createContext(scene){
  if(b.glass){
   if(geo.type==='BoxGeometry'){
    const fw=j<8?sz:sx,fh=j>=8&&j<16?sz:sy;
-   b.uv.push(uv.getX(j),uv.getY(j));b.sz.push(fw,fh);
+   b.uv.push(uv.getX(j),uv.getY(j));b.sz.push(fw,fh);b.sd.push(seedX,seedY);
   }else{
    const fw=Math.max(sx,sz),fh=sy;
-   b.uv.push(uv.getX(j),uv.getY(j));b.sz.push(fw,fh);
+   b.uv.push(uv.getX(j),uv.getY(j));b.sz.push(fw,fh);b.sd.push(seedX,seedY);
   }
  }else if(simple&&m.map){
  if(geo.type==='BoxGeometry'){let a=j<8?sz:sx,h=j>=8&&j<16?sz:sy;b.uv.push((uv.getX(j)*a+x*.25+z*.13)/3.2,(uv.getY(j)*h+y*.45)/3.2)}
@@ -257,166 +473,192 @@ export function createContext(scene){
   }
  }
  function ageSurface(src){
- const hard=src.map===maps.rust,wood=src.map===maps.wood,isMoss=src.map===maps.moss,isGlass=src.map===maps.glass;
+ const hard=src.map===maps.rust,wood=src.map===maps.wood,isMoss=src.map===maps.moss,through=src.map===maps.pane,isGlass=through||src.map===maps.glass;
+ const kind=hard?'rust':wood?'wood':isMoss?'moss':src.map===maps.concrete?'concrete':'plain';
  if(!src.map||!src.vertexColors)return src;
  if(isGlass){
-  // 327-Year Post-Apocalyptic 3D Parallax Interior-Mapped Architectural Glass:
-  // - Thin edge faces (<0.36m) render as corroded rusted metal casings & mossy stone sills (zero "glass block" edges).
-  // - Window faces get exact recessed shadow reveals, corroded perimeter/mullion frames, creeping sill moss,
-  //   ~36% shattered open panes with jagged corner shards, spiderweb cracks, crooked blinds inside real 3D ray-cast ruined rooms, and grime-dulled Fresnel sky reflection.
-  const gm=new T.MeshStandardMaterial({vertexColors:true,map:src.map,metalness:.22,roughness:.24});
-  gm.customProgramCacheKey=()=>'archGlass3DApoc';
+  // The pane is rendered once from either side of the thin box, without obscuring real rooms.
+  const gm=new T.MeshStandardMaterial({vertexColors:true,map:src.map,metalness:0,roughness:.36,transparent:through,depthWrite:!through});
+  gm.customProgramCacheKey=()=>through?'openWeatheredPane':'recessedWeatheredBay';
   gm.onBeforeCompile=sh=>{
+   sh.defines.OPEN_BAY=through?1:0;
    sh.uniforms.worldTexture={value:noise};
-   sh.vertexShader='attribute vec2 aSize;varying vec3 positionWS,normalWS;varying vec2 vWinUV,vWinSize;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\npositionWS=position;normalWS=normal;vWinUV=uv;vWinSize=aSize;');
-   sh.fragmentShader='varying vec3 positionWS,normalWS;varying vec2 vWinUV,vWinSize;uniform sampler2D worldTexture;\n'+sh.fragmentShader
+   sh.vertexShader='attribute vec2 aSize,aSeed;varying vec3 positionWS,normalWS;varying vec2 vWinUV,vWinSize,vWinSeed;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\npositionWS=position;normalWS=normal;vWinUV=uv;vWinSize=aSize;vWinSeed=aSeed;');
+   sh.fragmentShader='varying vec3 positionWS,normalWS;varying vec2 vWinUV,vWinSize,vWinSeed;uniform sampler2D worldTexture;\n'+sh.fragmentShader
     .replace('#include <map_fragment>',`
-     // Procedural post-apocalyptic interior-mapped window shader drives diffuse directly.
+     // Procedural interior-mapped architectural glass drives diffuse directly.
     `)
     .replace('#include <color_fragment>',`
      #include <color_fragment>
      vec3 gw=positionWS;
      vec3 gN=normalize(normalWS);
      float fw=max(vWinSize.x,.05),fh=max(vWinSize.y,.05);
-     float gIsEdge=step(min(fw,fh),.36);
-     // Exact outer perimeter bezel & deep recessed window reveal shadow in meters.
+     float gIsEdge=step(min(fw,fh),.16);
+     // Crisp architectural perimeter frame, recessed reveal shadow & centered mullions.
      float dxM=min(vWinUV.x,1.-vWinUV.x)*fw;
      float dyM=min(vWinUV.y,1.-vWinUV.y)*fh;
-     float outerRim=1.-step(.075,min(dxM,dyM));
-     float sillLip=1.-step(.11,vWinUV.y*fh);
-     float topShadow=smoothstep(0.,.34,(1.-vWinUV.y)*fh);
-     float sideShadow=smoothstep(0.,.18,dxM);
-     float revealAO=mix(.18,1.,topShadow*sideShadow);
-     // Perfectly centered architectural mullions & upper transom bar.
-     float nCols=max(1.,floor(fw/1.55+.5));
-     float nRows=fh>2.05?2.:1.;
-     float colIdx=floor(vWinUV.x*nCols);
+     float outerRim=1.-step(.068,min(dxM,dyM));
+     float sillLip=1.-step(.095,vWinUV.y*fh);
+     float topShadow=smoothstep(0.,.28,(1.-vWinUV.y)*fh);
+     float sideShadow=smoothstep(0.,.14,dxM);
+     float revealAO=mix(.30,1.,topShadow*sideShadow);
+     float nCols=max(1.,floor(fw/1.5+.5));
+     float nRows=fh>2.1?2.:1.;
+     #if OPEN_BAY
+       nCols=1.;nRows=1.;
+     #endif
+     float colIdx=floor(clamp(vWinUV.x,.0001,.9999)*nCols);
      float colFrac=fract(vWinUV.x*nCols);
      float colDist=min(colFrac,1.-colFrac)*(fw/nCols);
-     float vMullion=1.-step(.038,colDist);
-     float hTransom=nRows>1.5?(1.-step(.042,abs(vWinUV.y-.71)*fh)):0.;
+     float vMullion=1.-smoothstep(.023,.037,colDist);
+     float hTransom=nRows>1.5?(1.-step(.036,abs(vWinUV.y-.72)*fh)):0.;
      float gFrame=clamp(max(max(outerRim,sillLip),max(vMullion,hTransom)),0.,1.);
+     #if OPEN_BAY
+       gFrame=max(1.-smoothstep(.012,.019,min(dxM,dyM)),max(hTransom,vMullion*.82));
+     #endif
      float gSolid=max(gIsEdge,gFrame);
-     // Heavy 327-year grime, rust drips from top lintel, and creeping moss from bottom sill.
-     vec4 gDirt=texture2D(worldTexture,vec2(gw.x+gw.z*.81,gw.y)*vec2(.16,.07));
-     vec4 gRain=texture2D(worldTexture,vec2(gw.x+gw.z,gw.y)*vec2(.64,.026));
-     vec4 gFine=texture2D(worldTexture,vec2(gw.x+gw.z,gw.y)*.48);
-     float lintelRust=smoothstep(.45,.82,gRain.b*.6+gDirt.r*.4)*smoothstep(.42,1.,vWinUV.y);
-     float sillMoss=smoothstep(.44,.76,gDirt.g*.55+gFine.r*.45+(1.-vWinUV.y)*.58)*smoothstep(.38,0.,vWinUV.y);
-     float gGrime=clamp(smoothstep(.36,.78,gDirt.r*.48+gRain.b*.36+gFine.b*.16+(1.-vWinUV.y)*.34)+lintelRust*.42,0.,1.)*(1.-gSolid);
-     // Per-pane deterministic hash so adjacent panes break, tilt blinds, and age independently.
-     float rowIdx=nRows>1.5?step(.71,vWinUV.y):0.;
-     vec2 paneSeed=vec2(colIdx,rowIdx)+floor(vec2(gw.x*.21+gw.z*.19,gw.y*.27));
+     // World-locked runoff, mineral bloom at the putty and algae at the lower rail.
+     vec4 gDirt=texture2D(worldTexture,vec2(gw.x+gw.z*.81,gw.y)*vec2(.14,.06));
+     vec4 gRain=texture2D(worldTexture,vec2(gw.x+gw.z,gw.y)*vec2(.55,.022));
+     vec4 gFine=texture2D(worldTexture,vec2(gw.x+gw.z,gw.y)*.42);
+     float rowIdx=nRows>1.5?step(.72,vWinUV.y):0.;
+     vec2 stableSeed=floor(vWinSeed+.5);
+     vec2 pLocal=vec2(colFrac,nRows>1.5?(rowIdx>.5?(vWinUV.y-.72)/.28:vWinUV.y/.72):vWinUV.y);
+     // Keep the hole in the same place on the reverse side.
+     if(gN.z-gN.x<0.)pLocal.x=1.-pLocal.x;
+     float paneIdx=gN.z-gN.x<0.?nCols-1.-colIdx:colIdx;
+     vec2 paneSeed=vec2(paneIdx,rowIdx)+stableSeed;
      float ph1=fract(sin(dot(paneSeed,vec2(127.1,311.7)))*43758.5453);
      float ph2=fract(sin(dot(paneSeed,vec2(269.5,183.3)))*43758.5453);
-     // ~36% of panes are shattered/broken open with jagged surviving corner shards!
-     vec2 pLocal=vec2(colFrac,nRows>1.5?(rowIdx>.5?(vWinUV.y-.71)/.29:vWinUV.y/.71):vWinUV.y);
-     float holeRad=length((pLocal-vec2(.48+.18*(ph1-.5),.46+.18*(ph2-.5)))*vec2(1.,1.15));
-     float jag=gFine.r*.22+sin(atan(pLocal.y-.5,pLocal.x-.5)*7.+ph1*9.)*.07;
-     float gBroken=step(.64,ph1)*step(holeRad+jag,.46)*(1.-gSolid);
-     float shardRim=step(.64,ph1)*smoothstep(.44,.47,holeRad+jag)*smoothstep(.53,.47,holeRad+jag)*(1.-gSolid);
-     // Hairline diagonal impact crack on another ~24% of surviving panes.
-     float crackLine=step(.40,ph1)*step(ph1,.64)*(1.-smoothstep(.008,.024,abs((pLocal.y-.5)-(pLocal.x-.5)*(ph2*2.-1.)+(gFine.g-.5)*.08)));
-     // --- Analytical 3D Parallax Interior Mapping (ruined 327-year abandoned rooms) ---
+     vec2 metres=vec2(fw/nCols,fh*(nRows>1.5?(rowIdx>.5?.28:.72):1.));
+     vec2 localM=pLocal*metres;
+     vec2 nearM=min(localM,metres-localM);
+     float joint=min(nearM.x,nearM.y);
+     float crust=1.-smoothstep(.018,.18+.14*gFine.b,joint);
+     float sillDust=1.-smoothstep(.06,.18+.33*gDirt.r+.11*gFine.g,localM.y);
+     float sillMoss=sillDust*smoothstep(.35,.76,gDirt.g*.51+gFine.r*.3+gFine.a*.19);
+     float drips=smoothstep(.44,.8,.44*gRain.b+.34*gRain.g+.22*gFine.a);
+     float oxide=drips*(1.-smoothstep(.02,.2+gRain.r*1.6,metres.y-localM.y));
+     float gDust=clamp(.05+.18*ph2+.31*crust+.3*sillDust+.24*drips+.28*(gDirt.r-.38)+.13*gFine.b,.03,.87);
+     // Broken corners stay connected to the rebate. Distances are in pane space.
+     vec2 qFrag=mix(pLocal,1.-pLocal,step(vec2(.5),vec2(ph2,fract(ph2*17.))));
+     float tooth=fract(ph2*6.37);
+     float reach=.22+.68*fract(ph2*11.3);
+     float xx=qFrag.x/reach;
+     float ridge=1.-xx+.31*max(0.,1.-abs(xx-.36)*9.)
+                    -.24*max(0.,1.-abs(xx-.58)*6.)+.093*max(0.,1.-abs(xx-.75)*13.);
+     float sd=(qFrag.y-ridge*(.24+.64*tooth))*metres.y;
+     float aa=clamp(fwidth(sd),.001,.065);
+     float damage=step(.63,ph1)*(1.-gSolid);
+     float hole=damage*max(1.-smoothstep(-aa,aa,sd),step(.939,ph1));
+     float crackLine=damage*(1.-hole)*(1.-smoothstep(.001,.004+aa,abs(sd)))*min(1.,.006/aa);
+     #if OPEN_BAY
+       if(hole>.5)discard;
+     #endif
+     // --- Analytical 3D Parallax Interior Mapping ---
      vec3 gT=abs(gN.y)<.92?normalize(cross(vec3(0.,1.,0.),gN)):vec3(1.,0.,0.);
      vec3 gB=normalize(cross(gN,gT));
      vec3 viewWS=normalize(gw-cameraPosition);
-     float rCols=max(1.,floor(fw/3.1+.5));
+     float rCols=max(1.,floor(fw/3.0+.5));
      float rRows=max(1.,floor(fh/3.0+.5));
-     vec2 rCell=floor(vec2(vWinUV.x*rCols,vWinUV.y*rRows));
-     vec2 rUV=fract(vec2(vWinUV.x*rCols,vWinUV.y*rRows));
-     vec2 roomSeed=rCell+floor(vec2(gw.x*.17+gw.z*.23,gw.y*.29));
+     vec2 rCell=floor(clamp(vWinUV,.0001,.9999)*vec2(rCols,rRows));
+     vec2 rUV=fract(vWinUV*vec2(rCols,rRows));
+     vec2 roomSeed=rCell+stableSeed*.73;
      float rh1=fract(sin(dot(roomSeed,vec2(127.1,311.7)))*43758.5453);
      float rh2=fract(sin(dot(roomSeed,vec2(269.5,183.3)))*43758.5453);
      float rh3=fract(sin(dot(roomSeed,vec2(419.2,371.9)))*43758.5453);
-     float rw=max(fw/rCols,1.1),rh=max(fh/rRows,1.1),rdDepth=2.9;
+     float rw=max(fw/rCols,1.2),rh=max(fh/rRows,1.2),rdDepth=2.5;
      vec3 ro=vec3(rUV,0.);
-     vec3 rd=vec3(dot(viewWS,gT)/rw,dot(viewWS,gB)/rh,max(dot(viewWS,-gN),.08)/rdDepth);
+     vec3 rd=vec3(dot(viewWS,gT)/rw,dot(viewWS,gB)/rh,max(dot(viewWS,-gN),.14)/rdDepth);
      float tx=rd.x>0.?(1.-ro.x)/max(rd.x,1e-4):-ro.x/min(rd.x,-1e-4);
      float ty=rd.y>0.?(1.-ro.y)/max(rd.y,1e-4):-ro.y/min(rd.y,-1e-4);
      float tz=1./max(rd.z,1e-4);
      float tHit=min(tz,min(tx,ty));
      vec3 hit=clamp(ro+rd*tHit,0.,1.);
-     // Darkened ruined interior palette (peeling plaster, water-damaged office walls, indoor moss).
-     vec3 wallTone=mix(vec3(.14,.15,.13),vec3(.22,.18,.13),rh1);
-     wallTone=mix(wallTone,vec3(.11,.17,.17),step(.62,rh2));
-     vec3 roomCol=wallTone*(.72+.42*gDirt.b);
+     // Natural quiet abandoned-room tones (aged plaster, warm timber, dim teal study).
+     vec3 wallTone=mix(vec3(.13,.15,.15),vec3(.21,.18,.14),rh1);
+     wallTone=mix(wallTone,vec3(.12,.17,.18),step(.64,rh2));
+     vec3 roomCol=wallTone*(.82+.28*gDirt.b);
      if(tHit>=tz-1e-3){
-      roomCol*=mix(.55,1.,step(.34,hit.y));
-      float shelf=step(.14,hit.x)*step(hit.x,.86)*step(.06,hit.y)*step(hit.y,.66);
-      float books=step(.48,fract(hit.y*10.))*(.5+.5*fract(sin(floor(hit.x*16.)*91.7)*43758.5));
-      if(rh3<.52)roomCol=mix(roomCol,vec3(.14,.10,.07)*books,shelf*.7);
-      else if(abs(hit.x-.52)<.17&&hit.y<.74)roomCol*=.32;
+      roomCol*=mix(.62,1.,step(.34,hit.y));
+      float shelf=step(.16,hit.x)*step(hit.x,.84)*step(.08,hit.y)*step(hit.y,.64);
+      float books=step(.46,fract(hit.y*9.))*(.55+.45*fract(sin(floor(hit.x*14.)*91.7)*43758.5));
+      if(rh3<.48)roomCol=mix(roomCol,vec3(.15,.11,.08)*books,shelf*.55);
+      else if(abs(hit.x-.5)<.16&&hit.y<.72)roomCol*=.45;
      }else if(tHit>=ty-1e-3){
       if(rd.y>0.){
        float cGrid=smoothstep(.04,.09,min(fract(hit.x*3.),1.-fract(hit.x*3.)))*smoothstep(.04,.09,min(fract(hit.z*3.),1.-fract(hit.z*3.)));
-       roomCol=vec3(.22,.22,.20)*(.75+.25*cGrid);
-       float lampBox=step(abs(hit.x-.5),.22)*step(abs(hit.z-.48),.26);
-       roomCol=mix(roomCol,vec3(.28,.30,.28),lampBox*.6);
+       roomCol=vec3(.22,.23,.21)*(.78+.22*cGrid);
       }else{
-       roomCol=vec3(.12,.11,.08)*(.8+.2*sin(hit.x*28.));
+       roomCol=vec3(.11,.10,.08)*(.84+.16*sin(hit.x*24.));
       }
      }else{
-      roomCol*=.78*mix(.62,1.,step(.12,hit.y));
+      roomCol*=.82*mix(.68,1.,step(.12,hit.y));
      }
-     float cornerAO=smoothstep(0.,.22,min(hit.x,1.-hit.x))*smoothstep(0.,.22,min(hit.y,1.-hit.y));
-     roomCol*=(.22+.78*(1.-hit.z*.68))*(.55+.45*cornerAO)*revealAO;
-     // Crooked, half-broken Venetian blinds or ragged curtains hanging behind the glass.
-     float hasBlind=step(.26,rh1);
-     float blindTilt=(rh3-.5)*.28;
-     float blindDrop=.18+rh2*.56;
-     float inBlind=hasBlind*step(1.-blindDrop,rUV.y+(rUV.x-.5)*blindTilt);
-     float slat=.68+.32*sin((vWinUV.y*fh+(rUV.x-.5)*blindTilt)*34.);
-     vec3 blindCol=mix(vec3(.24,.23,.18),vec3(.18,.22,.20),step(.5,rh3))*slat*revealAO*(.75+.35*gDirt.r);
-     float hasCurtain=(1.-hasBlind)*step(.32,rh2);
-     float inCurtain=hasCurtain*(1.-smoothstep(.14,.26,min(rUV.x,1.-rUV.x)+sin(rUV.y*9.)*.03));
-     vec3 curtainCol=mix(vec3(.21,.15,.12),vec3(.15,.20,.18),rh3)*(.72+.28*sin(rUV.x*44.))*revealAO;
-     roomCol=mix(roomCol,blindCol,inBlind*.86);
-     roomCol=mix(roomCol,curtainCol,inCurtain*.84);
-     // Open broken cavity is much darker and unglazed; surviving glass carries algae/rust/dust grime.
-     roomCol*=mix(1.,.42,gBroken);
-     vec3 glassBase=mix(roomCol,vec3(.15,.16,.12),gGrime*.52);
-     glassBase=mix(glassBase,vec3(.26,.14,.08),lintelRust*.32*(1.-gBroken));
-     glassBase=mix(glassBase,vec3(.07,.10,.04)*(.75+.4*gFine.g),sillMoss*.82);
-     glassBase+=vec3(.34,.40,.41)*(shardRim*.42+crackLine*.24);
-     // Corroded rusted metal casing & mossy weathered stone sill on frame & thin edge faces.
-     float rustPatch=smoothstep(.46,.78,gDirt.r*.55+gFine.a*.45);
-     vec3 casingCol=mix(vec3(.11,.12,.115),vec3(.24,.12,.07),rustPatch*.62);
-     casingCol=mix(casingCol,vec3(.20,.19,.16),sillLip*(1.-gIsEdge));
-     if(gIsEdge>.5&&gN.y>.6)casingCol=vec3(.22,.21,.18)*(.75+.3*gDirt.g);
-     casingCol=mix(casingCol,vec3(.06,.09,.035),sillMoss*.75+step(.68,gDirt.g)*gIsEdge*.45);
+     float cornerAO=smoothstep(0.,.20,min(hit.x,1.-hit.x))*smoothstep(0.,.20,min(hit.y,1.-hit.y));
+     roomCol*=(.28+.72*(1.-hit.z*.62))*(.60+.40*cornerAO)*revealAO;
+     // Sagging blinds and surviving curtains behind the facade.
+     float hasBlind=step(.44,rh1);
+     float blindDrop=.16+rh2*.46+(rh3-.5)*.23*(rUV.x-.5);
+     float inBlind=hasBlind*step(1.-blindDrop,rUV.y);
+     float slat=.74+.26*sin(vWinUV.y*fh*38.);
+     vec3 blindCol=mix(vec3(.24,.24,.20),vec3(.18,.22,.22),step(.5,rh3))*slat*revealAO;
+     float hasCurtain=(1.-hasBlind)*step(.48,rh2);
+     float inCurtain=hasCurtain*(1.-smoothstep(.12,.22,min(rUV.x,1.-rUV.x)+sin(rUV.y*8.)*.02));
+     vec3 curtainCol=mix(vec3(.23,.18,.15),vec3(.17,.21,.20),rh3)*(.78+.22*sin(rUV.x*36.))*revealAO;
+     roomCol=mix(roomCol,blindCol,inBlind*.78);
+     roomCol=mix(roomCol,curtainCol,inCurtain*.76);
+     vec3 dustCol=mix(vec3(.113,.094,.069),vec3(.32,.288,.195),gFine.g);
+     dustCol=mix(dustCol,vec3(.21,.071,.021),oxide*.82);
+     dustCol=mix(dustCol,vec3(.042,.065,.016),sillMoss);
+     vec3 glassBase=mix(roomCol*.58,vec3(.018,.043,.039),.23);
+     #if OPEN_BAY
+       glassBase=vec3(.024,.049,.043);
+     #endif
+     glassBase=mix(glassBase,dustCol,gDust*.82)*revealAO;
+     glassBase=mix(glassBase,roomCol*.32,hole);
+     glassBase+=vec3(.48,.57,.53)*crackLine*.63;
+     float rustEdge=smoothstep(.38,.72,gDirt.r*.44+gFine.b*.33+gRain.r*.23);
+     vec3 casingCol=mix(vec3(.036,.054,.051),vec3(.20,.062,.019),rustEdge);
+     casingCol=mix(casingCol,vec3(.14,.125,.095),sillLip*.76);
+     casingCol=mix(casingCol,vec3(.04,.065,.017),sillMoss*.84);
      diffuseColor.rgb=mix(glassBase,casingCol,gSolid);
     `)
     .replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
-     roughnessFactor=clamp(mix(.16,.76,gSolid)+gGrime*.46+gBroken*.74+sillMoss*.55,.12,.96);
+     roughnessFactor=clamp(mix(.115,.82,gSolid)+gDust*.67+sillMoss*.29+hole*.75,.09,.92);
     `)
     .replace('#include <metalnessmap_fragment>',`
      #include <metalnessmap_fragment>
-     metalnessFactor=mix(.12,.34,gSolid)*(1.-gGrime*.65)*(1.-sillMoss);
+     metalnessFactor=mix(.0,.24,gSolid)*(1.-gDust*.5)*(1.-sillMoss);
     `)
     .replace('#include <opaque_fragment>',`
-     float gGlassMask=(1.-gSolid)*(1.-gBroken)*(1.-gGrime*.64)*(1.-sillMoss*.9);
-     if(gGlassMask>.02){
-      vec3 gV=normalize(vViewPosition);
-      vec3 gR=inverseTransformDirection(reflect(-gV,normal),viewMatrix);
-      float gNdotV=clamp(dot(normal,gV),0.,1.);
-      float gFresnel=pow(1.-gNdotV,3.8);
-      float gAz=atan(gR.z,gR.x)*.15915494+.5;
-      vec3 gSkyN=texture2D(worldTexture,vec2(gAz*2.3,gR.y*.42)+gw.xz*.002).rgb;
-      float gHoriz=smoothstep(-.04,.22,gR.y+(gSkyN.r-.5)*.20);
-      vec3 gCityRef=mix(vec3(.06,.09,.09),vec3(.14,.18,.18),gSkyN.g);
-      vec3 gSkyRef=mix(vec3(.42,.52,.56),vec3(.72,.80,.84),smoothstep(.12,.76,gR.y+gSkyN.b*.22));
-      vec3 gRef=mix(gCityRef,gSkyRef,gHoriz);
-      outgoingLight+=gRef*(.05+.42*gFresnel)*gGlassMask;
-     }
+     float gGlassMask=(1.-gSolid)*(1.-hole)*(1.-.91*gDust)*(1.-.82*sillMoss);
+     vec3 gR=reflect(viewWS,gN);
+     float gFresnel=pow(1.-clamp(dot(-viewWS,gN),0.,1.),4.);
+     float az=atan(gR.z,gR.x+.00001)*.15915494+.5;
+     vec3 skyN=texture2D(worldTexture,vec2(az*3.,gR.y*.61)+gw.xz*.002).rgb;
+     float skyline=floor(az*74.+dot(gw.xz,vec2(.009,.013)));
+     float roof=fract(sin(skyline*11.41)*410.17)*.32-.09;
+     float sky=smoothstep(roof-.021,roof+.021,gR.y+.004*(gRain.b-.5)+min(.31,max(gw.y,0.)*.0017));
+     vec3 reflected=mix(vec3(.029,.044,.043)*(.39+skyN.r),vec3(.34,.48,.54)*(.46+.52*skyN.g),sky);
+     float balance=clamp(.23+dot(reflectedLight.indirectDiffuse,vec3(3.2)),.12,1.);
+     outgoingLight=mix(outgoingLight,outgoingLight*.38+reflected*balance*(.41+.56*gFresnel),gGlassMask);
+     #if OPEN_BAY
+       diffuseColor.a=mix(clamp(.052+.38*gDust+.35*gFresnel+.32*sillMoss+.46*crackLine,.08,.91),1.,gSolid);
+     #endif
      #include <opaque_fragment>
     `);
   };
   return gm;
  }
- const m=new T.MeshStandardMaterial({vertexColors:true,map:src.map,metalness:hard?.28:.02,roughness:hard?.68:wood?.78:isMoss?.94:.86});
+ const nMap=maps._norm?.[kind]||null;
+ const nAmp=wood?.47:hard?.49:isMoss?.68:kind==='concrete'?.46:.31;
+ const m=new T.MeshStandardMaterial({vertexColors:true,map:src.map,normalMap:nMap,normalScale:new T.Vector2(nAmp,nAmp),metalness:hard?.28:.03,roughness:hard?.66:wood?.76:isMoss?.92:.84});
+ m.customProgramCacheKey=()=>'patina-'+kind;
  m.onBeforeCompile=sh=>{
+   sh.defines.JOINERY=wood?1:0;
+   sh.defines.MINERAL=kind==='concrete'||kind==='plain'?1:0;
    sh.uniforms.worldTexture={value:noise};
    sh.vertexShader='varying vec3 positionWS,normalWS;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\npositionWS=position;normalWS=normal;');
    sh.fragmentShader='varying vec3 positionWS,normalWS;uniform sampler2D worldTexture;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
@@ -432,6 +674,23 @@ export function createContext(scene){
      vec4 drip=texture2D(worldTexture,vec2(w.x+w.z,w.y)*vec2(.52,.022));
      vec4 grime=texture2D(worldTexture,st*.28);
      vec4 macroTone=texture2D(worldTexture,w.xz*.016+vec2(w.y*.009,-w.y*.006));
+     // Separate the worn edges of limewash from the aggregate underneath.
+     float nearDetail=1.-smoothstep(8.,32.,length(vViewPosition));
+     float flake=0.;
+     #if MINERAL
+       vec4 fleck=texture2D(worldTexture,st*1.35);
+       float field=stain.r*.32+grime.g*.36+grime.b*.18+fleck.g*.11+fleck.b*.03;
+       float width=max(.007,fwidth(field)*.72);
+       flake=smoothstep(.636-width,.636+width,field)*(1.-horiz)*nearDetail;
+       float lip=(1.-smoothstep(.0,width,abs(field-.636)))*(1.-horiz)*nearDetail;
+       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.44+vec3(.057,.039,.022)*(.5+fleck.b),flake);
+       diffuseColor.rgb*=1.+lip*.31;
+     #elif JOINERY
+       vec2 grainUV=vec2(w.x+w.z,w.y)*vec2(.73,.068);
+       vec4 fibres=texture2D(worldTexture,mix(grainUV,w.xz*vec2(.86,.053),horiz));
+       float polish=smoothstep(.41,.72,fibres.g*.52+fibres.b*.21+grime.r*.27);
+       diffuseColor.rgb*=mix(vec3(1.),vec3(1.48,1.31,1.12)*(.76+.43*polish),nearDetail);
+     #endif
      float wallStreak=(drip.b*.32+drip.g*.26+stain.r*.42)*(1.-horiz);
      float floorAge=(stain.r*.52+grime.g*.48)*horiz;
      float patina=smoothstep(.36,.74,wallStreak*.62+floorAge*.56+grime.g*.28+stain.b*.12);
@@ -451,9 +710,13 @@ export function createContext(scene){
      metalnessFactor*=clamp((1.-moss)*(1.-patina*.8)*(1.-rustBleed*.7),.0,1.);
    `).replace('#include <normal_fragment_maps>',`
      #include <normal_fragment_maps>
-     // Distance-attenuated smooth noise perturbation (no screen-space dFdx/dFdy pixel-quad shimmering!).
-     float nFade=smoothstep(34.,5.,length(vViewPosition));
-     normal=normalize(normal+mat3(viewMatrix)*vec3(grime.a-.5,grime.b-.5,stain.b-.5)*.085*nFade);
+     // Mipmapped tangent-space normalMap handles close-up 3D view-dependent micro-relief; add gentle macro undulation.
+     float nFade=1.-smoothstep(4.,38.,length(vViewPosition));
+     #if MINERAL
+       vec3 faceGrad=dFdx(flake)*normalize(dFdx(-vViewPosition)+vec3(1.e-7))+dFdy(flake)*normalize(dFdy(-vViewPosition)+vec3(1.e-7));
+       normal=normalize(normal+.23*faceGrad);
+     #endif
+     normal=normalize(normal+mat3(viewMatrix)*vec3(grime.a-.5,grime.b-.5,stain.b-.5)*.06*nFade);
    `);
  };
  return m
@@ -462,8 +725,8 @@ export function createContext(scene){
  function finish(){
  for(let [k,b] of groups){
  const g=new T.BufferGeometry();
- for(let [id,a,n]of [['position',b.p,3],['normal',b.n,3],['uv',b.uv,2],['aSize',b.sz,2],['color',b.col,3]])if(a.length)g.setAttribute(id,new T.Float32BufferAttribute(a,n));
+ for(let [id,a,n]of [['position',b.p,3],['normal',b.n,3],['uv',b.uv,2],['aSize',b.sz,2],['aSeed',b.sd,2],['color',b.col,3]])if(a.length)g.setAttribute(id,new T.Float32BufferAttribute(a,n));
  g.setIndex(b.i);if(b.simple&&b.m.map){if(!aged.has(b.m.map))aged.set(b.m.map,ageSurface(b.m));b.m=aged.get(b.m.map)}const mesh=new T.Mesh(g,b.m);mesh.userData.civil=b.simple;mesh.castShadow=!b.m.transparent;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);groups.delete(k)
  }}
- return {T,scene,rand,mat,box,chamfer,wedge,rod,brokenEdge,block,globalBlock,sign,near,blocks,touches,occupied,finish,noise,animate:fn=>cbs.push(fn),cbs}
+ return {T,scene,rand,mat,box,chamfer,wedge,rod,brokenEdge,block,globalBlock,sign,near,blocks,touches,occupied,finish,noise,normMaps:maps._norm,animate:fn=>cbs.push(fn),cbs}
 }

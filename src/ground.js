@@ -114,9 +114,9 @@ diffuseColor.rgb=mixc;
 `).replace('#include <roughnessmap_fragment>',`float roughnessFactor=clamp(.895-.49*wet+.16*quartz+ditch*.18,.28,.96);`).replace('#include <normal_fragment_maps>',`
 #include <normal_fragment_maps>
 
-vec2 slope=(rock.gb-.5)*.84+vec2(gravel.b-.5,.5-gravel.g)*.62;
-vec3 grit=vec3((k.b-.5)*.089+(n.b-.5)*.08+slope.x,0.,(k.a-.5)*.074+(r.b-.5)*.09+slope.y);
-grit*=mix(1.,.24,wet)*(.76+ditch*.47);
+vec2 slope=(rock.gb-.5)*1.18+vec2(gravel.b-.5,.5-gravel.g)*.84;
+vec3 grit=vec3((k.b-.5)*.115+(n.b-.5)*.10+slope.x,0.,(k.a-.5)*.098+(r.b-.5)*.11+slope.y);
+grit*=mix(1.,.24,wet)*(.82+ditch*.52);
 
 normal=normalize(normal+mat3(viewMatrix)*grit);
 `)

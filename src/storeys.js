@@ -1,7 +1,42 @@
 import {seed,paper as stock,texture} from './core.js'
 export function storeys(ctx){
  const {box,rod,block,sign,mat,wild}=ctx,r=seed(32616),pi=Math.PI;
- const red=mat(0x793f35,"wood"),wall=mat(0xb9b39f,'concrete'),floor=mat(0x958f82,'concrete'),rust=mat(0x8c4f30,'rust'),green=mat(0x46534a,'rust'),metal=mat(0x535550,'concrete'),gold=mat(0xf4af50,'concrete'),cloth=mat(0x767c68,'moss'),desk=mat(0x76513b,'wood'),paper=mat(0xd2c493,'concrete'),blue=mat(0x416066,'concrete'),dark=mat(0x242723,'concrete');
+ const red=mat(0x793f35,"wood"),wall=mat(0xb9b39f,'concrete'),floor=mat(0x958f82,'concrete'),rust=mat(0x8c4f30,'rust'),green=mat(0x46534a,'rust'),metal=mat(0x535550,'concrete'),gold=mat(0xf4af50,'concrete'),cloth=mat(0x767c68,'moss'),desk=mat(0x76513b,'wood'),paper=mat(0xd2c493,'concrete'),blue=mat(0x416066,'concrete'),dark=mat(0x242723,'concrete'),glass=mat(0x4c6b72,'glass'),walnut=mat(0x4d3424,'wood'),cream=mat(0xd8ccb0,'concrete');
+ // Procedural June 2026 faded wall calendar & framed home painting for lived-in interiors.
+ const wallArt=[0,1,2].map(k=>{
+  const p=stock(320,420),cr=seed(4100+k);
+  p.fillStyle=['#dfd4b6','#c7b999','#d1c6a8'][k];p.fillRect(0,0,320,420);
+  if(k===0){
+   p.fillStyle='#8c3426';p.fillRect(0,0,320,126);
+   p.fillStyle='#f2dfb2';p.textAlign='center';p.font='bold 42px SimSun';p.fillText('2026 · 六月',160,72);
+   p.font='18px Georgia';p.fillText('JUNE   ·   LINCHUAN',160,108);
+   p.fillStyle='#2a2c28';p.font='bold 22px monospace';
+   for(let d=0;d<30;d++){
+    const col=d%7,row=(d/7)|0;
+    if(d===13){p.strokeStyle='#9b3326';p.lineWidth=4;p.beginPath();p.arc(38+col*41,176+row*44,18,0,6.283);p.stroke()}
+    p.fillText(String(d+1),38+col*41,182+row*44);
+   }
+  }else if(k===1){
+   p.strokeStyle='#4c3525';p.lineWidth=18;p.strokeRect(9,9,302,402);
+   const g=p.createLinearGradient(0,22,0,398);g.addColorStop(0,'#8ea09c');g.addColorStop(.55,'#d4c7a2');g.addColorStop(1,'#3a5248');
+   p.fillStyle=g;p.fillRect(22,22,276,376);
+   for(let l=0;l<3;l++){
+    p.fillStyle=['#637873','#405751','#253933'][l];p.beginPath();p.moveTo(22,398);
+    for(let x=22;x<=298;x+=8)p.lineTo(x,180+l*55+Math.sin(x*.03+l*2)*32);
+    p.lineTo(298,398);p.closePath();p.fill();
+   }
+  }else{
+   p.strokeStyle='#5a4230';p.lineWidth=14;p.strokeRect(7,7,306,406);
+   p.fillStyle='#b8a888';p.fillRect(22,22,276,376);
+   p.fillStyle='#3b352c';
+   for(let [px,py,r0] of [[116,178,34],[204,192,30],[160,245,22]]){
+    p.beginPath();p.arc(px,py,r0,0,6.283);p.fill();
+    p.fillRect(px-r0*1.2,py+r0*.9,r0*2.4,150);
+   }
+  }
+  for(let i=0;i<1800;i++){p.fillStyle=cr()<.55?'rgba(32,26,18,.14)':'rgba(242,232,202,.12)';p.fillRect(cr()*320,cr()*420,1+cr()*3,1+cr()**4*16)}
+  return new ctx.T.MeshStandardMaterial({map:texture(p,8),roughness:.86,metalness:.02});
+ });
  const files=['临川晚报','冲印取件单','夜班交接簿','临川交通图'].map((title,i)=>{
   const p=stock(640,448),ink=['#842d1d','#474143','#294e58','#3c5b40'][i]
   p.fillStyle=['#cdbd9a','#dbcfb6','#b0c1b6','#c8c0a3'][i];p.fillRect(0,0,640,448)
@@ -136,7 +171,7 @@ export function storeys(ctx){
       if(style===1||style===4||style===3&&level){
        for(let t=-2;t<=2;t++){
         const q=u+t*(width-.3)/5
-        facade(q,2.33,edge-.41,(width-.3)/5-.054,2.28,.179,(n+t)%4===0?blue:dark)
+        facade(q,2.33,edge-.41,(width-.3)/5-.054,2.28,.016,mat(0x4c6b72,'pane'))
         facade(q-(width-.3)/10,2.33,edge-.24,.11,2.28,.33,metal)
        }
        facade(u,2.94,edge-.22,width,.12,.32,metal)
@@ -254,6 +289,65 @@ export function storeys(ctx){
    }
    if(mode===6){P(-6.42,2.12,-1.77,8.5,2.97,.16,wall)}
    if(n%3===1)S(4,1.22,4.7,1.6,2.44,4.82,metal);
+   // Lived-in home furnishings & daily-life clutter (local RNG keeps outer layout & colliders deterministic).
+   const hr=seed(n*997+level*131+mode*37+51);
+   const prop=(key,u,y,v,scale=1,ang=0)=>{if(ctx.stock)ctx.stock.exhibit(key,X+u,Y+y,Z+v,ang,scale)};
+   // Wall calendars, framed landscape/family portraits & wall clock on partition wall (z = -1.84).
+   P(-10.2,2.05,-1.84,.68,.88,.03,wallArt[(n+level)%3]);
+   P(-3.4,2.02,-1.84,.64,.84,.03,wallArt[(n+level+1)%3]);
+   if(mode===0||mode===1||mode===5){
+    // South-West home kitchenette / living sideboard & tall wooden wardrobe flush against south wall (z=12.6, clear of x=-2..2 entry!).
+    C(-9.8,1.08,12.75,1.85,2.16,.68,walnut,0,0,0,.035);block(X-9.8,Z+12.75,1.85,.68,Y,Y+2.16);
+    for(let s of [-.42,.42])C(-9.8+s,1.08,12.39,.84,1.98,.05,desk,0,0,0,.015);
+    C(-6.4,.44,12.65,3.2,.88,.76,desk,0,0,0,.03);block(X-6.4,Z+12.65,3.2,.76,Y,Y+.88);
+    C(-6.4,.91,12.65,3.28,.07,.82,cream,0,0,0,.02);
+    // Home sideboard everyday objects (thermos, teapot, bowls, radio, clock, ceramic vase, fan)
+    prop(hr()<.5?'thermos':'flask',-7.4,.95,12.6,1.05,(hr()-.5)*.6);
+    prop(hr()<.5?'teapot':'kettle',-6.6,.95,12.55,1.02,(hr()-.5)*.8);
+    prop(hr()<.5?'bowl':'cup',-5.8,.95,12.62,1.0,(hr()-.5)*.5);
+    prop(hr()<.5?'radio':'clock',-5.1,.95,12.6,1.0,(hr()-.5)*.3);
+    // Vintage TV / media cabinet against west wall (x = -12.6, z = 4.2) with CRT TV & floor fan
+    C(-12.6,.36,4.2,.72,.72,2.4,walnut,0,0,0,.03);block(X-12.6,Z+4.2,.72,2.4,Y,Y+.72);
+    C(-12.6,.98,4.2,.52,.52,.66,dark,0,0,0,.04);P(-12.33,.98,4.2,.04,.40,.52,glass);
+    prop('vase',-12.55,.73,5.05,1.05,0);
+    prop('fan',-12.55,.73,3.35,1.05,pi*.5);
+    // Coffee tables in front of living-room sofas (v=1 -> tables at v=2.35, crisp legroom & wide walkway)
+    if(mode===0||mode===5){
+     for(let j=0;j<3;j++){
+      const u=-10+j*3.65,v=2.35;
+      C(u,.24,v,1.65,.48,.76,walnut,0,0,0,.025);
+      prop(['teapot','thermos','radio'][j],u-.38,.49,v,.96,(hr()-.5)*.7);
+      prop(['cup','candy','bill'][j],u+.34,.49,v+.05,.96,(hr()-.5)*.9);
+     }
+    }
+    // Stacked cardboard moving boxes & forgotten suitcases near the corner (x=-12.2, z=10.2)
+    C(-12.2,.24,10.2,.68,.48,.58,desk,.14,0,0,.02);
+    C(-12.1,.64,10.15,.52,.34,.46,paper,-.22,0,0,.02);
+    prop('case',-11.3,0,10.8,1.1,.35);
+    // Rear bedroom tall wardrobe flush against west wall + bedside nightstands topped with clock & lamp!
+    C(-12.5,1.08,-6.2,.68,2.16,1.95,walnut,0,0,0,.035);block(X-12.5,Z-6.2,.68,1.95,Y,Y+2.16);
+    C(-8.15,.32,-10.07,.64,.64,.62,walnut,0,0,0,.025);prop('clock',-8.15,.65,-10.07,.95,.15);
+    C(1.65,.32,-10.07,.64,.64,.62,walnut,0,0,0,.025);prop('lamp',1.65,.65,-10.07,.95,-.15);
+   }else{
+    // Studios / Editorial / Canteen / Archive / Darkroom: fill SW wall with supply shelf & authentic desktop props!
+    C(-7.8,.44,12.65,4.2,.88,.78,mode===4?metal:desk,0,0,0,.03);block(X-7.8,Z+12.65,4.2,.78,Y,Y+.88);
+    const propsByMode={
+     2:['abacus','typewriter','files','lamp','thermos'],
+     3:['typewriter','clock','cup','book','radio'],
+     4:['teapot','bowl','sauce','thermos','kettle'],
+     6:['film','camera','soda','clock','radio'],
+     7:['liquid','fixer','camera','clock','lamp']
+    }[mode]||['book','clock','thermos','cup','radio'];
+    for(let k=0;k<5;k++)prop(propsByMode[k],-9.4+k*.82,.89,12.62,1.02,(hr()-.5)*.5);
+    // Place varied small props right on top of the front room desks/counters (j=0..5)
+    for(let j=0;j<6;j++){
+     const u=-10+(j%3)*3.65,v=1+Math.floor(j/3)*5.62;
+     if(mode===3||mode===4||mode===7)prop(propsByMode[(j+level)%propsByMode.length],u-.82,.83,v-.22,.92,(hr()-.5)*.7);
+    }
+    // Stacked archive cartons / toolboxes near SW corner
+    C(-12.2,.25,10.4,.72,.5,.62,desk,.18,0,0,.02);
+    prop(mode===4?'water':'toolbox',-11.3,0,10.9,1.05,.25);
+   }
    for(let j=0;j<21;j++)P(-12+18*r(),.05+r()*.062,-7+r()*16,.35+r()*.41,.12,.233,j%3?floor:paper,r()*pi)
   }
  }
