@@ -1,0 +1,87 @@
+name: Offline release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v') || startsWith(github.event.head_commit.message, 'Test offline package')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          v=$(jq -er '.version' package.json)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          mkdir output
+          if [[ "$GITHUB_EVENT_NAME" == push && "$MESSAGE" == "Release v"* ]]; then
+            [[ "${MESSAGE%%$'\n'*}" == "Release v$v" ]]
+            test -s "releases/v$v.md"
+            cp "releases/v$v.md" output/notes.md
+            for doc in README.md README.en.md; do
+              grep -Fq "/releases/download/v$v/AfterRain-Offline-$v.zip" "$doc"
+            done
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: python3 tools/offline.py output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline
+          path: output/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+  release:
+    needs: package
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.package.outputs.publish == 'yes'
+    concurrency: offline-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: offline
+      - name: Verify attachment before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          file="AfterRain-Offline-$VERSION.zip"
+          test -s "$file"
+          test -s notes.md
+          [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Existing release or draft left intact: $tag"
+            exit 1
+          fi
+          tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$tag" <<< "$tags"; then exit 1; fi
+          gh release create "$tag" "$file" --draft --target "$GITHUB_SHA" --title "余城 · 临川 2353 $tag" --notes-file notes.md
+          mkdir verify
+          gh release download "$tag" --pattern "$file" --dir verify
+          cmp "$file" "verify/$file"
+          sha256sum "$file"
+          gh release edit "$tag" --draft=false --latest
+          gh release view "$tag" --json url,isDraft,isPrerelease
