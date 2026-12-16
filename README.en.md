@@ -12,7 +12,7 @@ I’ve opened up the project so we can build the city together. Remodel a buildi
 
 ## How to play
 
-[Download the offline game · 7.1 (ZIP)](https://github.com/sioneden520-ai/AfterRain/releases/download/v7.1.0/AfterRain-Offline-7.1.zip)
+[Download the offline game · 7.2.0 (ZIP)](https://github.com/sioneden520-ai/AfterRain/releases/download/v7.2.0/AfterRain-Offline-7.2.0.zip)
 
 Unzip the offline package, open `index.html` in a desktop browser and click **进入旧城**. The game is in Chinese.
 

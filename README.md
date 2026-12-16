@@ -12,7 +12,7 @@
 
 ## 怎么玩
 
-[下载 7.1 离线版（ZIP）](https://github.com/sioneden520-ai/AfterRain/releases/download/v7.1.0/AfterRain-Offline-7.1.zip)
+[下载 7.2.0 离线版（ZIP）](https://github.com/sioneden520-ai/AfterRain/releases/download/v7.2.0/AfterRain-Offline-7.2.0.zip)
 
 解压离线包，用电脑浏览器打开 `index.html`，点击「进入旧城」。
 
