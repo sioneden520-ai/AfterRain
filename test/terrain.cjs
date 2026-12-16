@@ -1,6 +1,6 @@
 require('../tools/registry.cjs').generate();
 const path=require('path'),fs=require('fs');
-let m=fs.readFileSync('src/main.js','utf8');
+let m=fs.readFileSync('src/main.js','utf8').replace(/\r\n/g,'\n');
 let src=m.slice(0,m.indexOf('const $='))+String.raw`
 import {faults as linesToTest} from './relief.js';globalThis.document={createElement(type){
 const canvas={width:512,height:512,style:{}};
