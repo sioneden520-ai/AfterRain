@@ -1,0 +1,11 @@
+{
+  "ashlar_stone": "assets/pbr/ashlar_stone.pack.js",
+  "aged_plaster": "assets/pbr/aged_plaster.pack.js",
+  "weathered_wood": "assets/pbr/weathered_wood.pack.js",
+  "wet_stone_floor": "assets/pbr/wet_stone_floor.pack.js",
+  "patina_metal": "assets/pbr/patina_metal.pack.js",
+  "moss_brick": "assets/pbr/moss_brick.pack.js",
+  "weathered_concrete": "assets/pbr/weathered_concrete.pack.js",
+  "wet_asphalt": "assets/pbr/wet_asphalt.pack.js",
+  "velvet_moss": "assets/pbr/velvet_moss.pack.js"
+}
