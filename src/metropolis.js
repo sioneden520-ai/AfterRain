@@ -1,3 +1,4 @@
+import {displayBay} from './displayBay.js'
 import {seed,paper,texture} from './core.js'
 import {altitude} from './relief.js'
 export function northRail(ctx){
@@ -20,12 +21,20 @@ export function northRail(ctx){
  // A deep ribbed inhabited base, with bays cut out between its main load paths.
  function mass(x,z,w,d,top,floors,skin,step=0){
   let h=floors*4.25,Y=top-h
-  B(x,Y+h/2,z,w,h,d,skin)
+  B(x,Y+h/2,z,w-.96,h,d-.96,skin)
+   for(const u of [-1,1])for(const v of [-1,1])B(x+u*(w/2-.224),Y+h/2,z+v*(d/2-.224),.56,h-.018,.56,skin)
+   for(let j=0;j<floors;j++){
+    const y=Y+j*4.25
+    B(x,y+.462,z,w,.924,d,skin)
+    B(x,y+3.827,z,w-.015,.846,d-.012,skin)
+   }
   for(let s of [-1,1]){
    const f=z+s*(d/2+.11),a=x+s*(w/2+.11)
    for(let j=0;j<floors;j++){
     const y=Y+j*4.25
-    B(x,y+2.17,f,w-.75,2.38,.29,pane);B(a,y+2.17,z,.29,2.38,d-.75,pane)
+    B(x,y+2.165,f-s*.386,w-.81,2.50,.041,pane);B(a-s*.386,y+2.165,z,.041,2.50,d-.81,pane)
+     B(x,y+.941,f-s*.16,w-.73,.095,.69,iron)
+     B(a-s*.16,y+.941,z,.69,.095,d-.745,iron)
     if((j+step)%3===0){
      B(x,y+.58,f,w+1,.65,1.53,deep);B(a,y+.58,z,1.54,.65,d+.98,deep)
     }
@@ -188,11 +197,13 @@ export function northRail(ctx){
     for(let k of [-1,1])B(u+k*1.81,L+.76,v,.1,.11,.86,iron)
     if(j===1)obj(s>0?'bag':'bill',u+.59,L+.53,v,1.45)
    }
-   K(x+s*8,L,z,11.67,6.88,20.82,grey)
-   for(let j=-3;j<=3;j++){
-    B(x+s*2.08,L+3.01,z+j*2.73,.19,3.87,2.44,pane)
-    B(x+s*1.9,L+3.02,z+j*2.73,.21,3.87,.091,brass)
+   ctx.globalBlock(altitude,x+s*8,z,11.67,20.82,L,L+6.88)
+   B(x+s*9.5,L+3.44,z,8.67,6.88,20.82,deep)
+   for(let j=-2;j<=2;j++){
+    const bay=(u,h,v,w,t,d,m)=>B(x+s*(2.165+v),L+h,z+j*4.06+u,d,t,w,m)
+    displayBay(bay,3.42,6.88,3,13+j+s,{wall:grey,stone:limestone,wood:timber,trim:brass,dark:iron,glass:mat(0x577878,'pane'),colors:[rust,marine,limestone,grey,timber]})
    }
+   for(let j=-3;j<=2;j++)B(x+s*3.665,L+3.44,z+(j+.5)*4.06+Math.sign(j+.5)*(j===-3||j===2?-.035:0),3,6.88,j===-3||j===2?.57:.64,grey)
    B(x+s*7.28,L+7,z,13.61,.64,21.5,deep)
    mass(x+s*8,z,11,19,L+24.47,4,limestone)
   }
@@ -308,10 +319,11 @@ export function northRail(ctx){
    }else{
     K(a,H,z,13,.83,12,marine)
     B(a,H+.84,z,12.41,.2,11.41,moss)
-    for(let j=-3;j<=3;j++)for(let k=-3;k<=3;k++){
-     const x=a+1.6*j,v=z+1.5*k
-     line(x,H+.84,v,x,H+2+rand()*2,v,.095,timber)
-     for(let q of [-1,1])R(x,H+1,v,x+q*.69,H+1.7+rand(),v+.22,.47,moss,5,.02)
+    if(ctx.wild){
+     ctx.wild.tree(a,z,7.4+rand()*2.4,H+.88-altitude(z,a))
+     for(let j of [-3.6,0,3.6])for(let k of [-3.4,3.4]){
+      ctx.wild.bush(a+j,z+k,1.1+rand()*.45,H+.88-altitude(z+k,a+j))
+     }
     }
    }
   }

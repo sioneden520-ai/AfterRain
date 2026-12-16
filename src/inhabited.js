@@ -10,15 +10,16 @@ export function southWorks(ctx){
   box(x,37.18,111.8,27.98,2.4,15.75,soot)
   for(let s of [-1,1]){
    const u=x+10.7*s
-   let dx=[0,-2,2,-4,4].find(j=>!ctx.occupied(u+j,114.3,2.7,40)&&!ctx.occupied(u+j,106.4,2.4,40))
+   // Straddle z=112 avenue cleanly on outer sidewalks (101.2, 122.4) and clear N-S intersections!
+   let dx=[0,-2,2,-4,4,6,-6].find(j=>Math.abs((u+j)-56*Math.round((u+j)/56))>10.4&&!ctx.occupied(u+j,122.4,2.2,40)&&!ctx.occupied(u+j,101.2,2.2,40))
    if(dx!==undefined){
     const a=u+dx
-    for(let z of [106.4,114.3]){
-     box(a,17.92,z,3.8,36.16,3.14,cement);block(a,z,3.8,3.14,0,36)
-     for(let v of [-1,1])rod(a,26,z,a+v*5,36,z,1.22,cement,6,1.94)
-     for(let v=1;v<32;v+=5)box(a,v,z,4.01,.36,3.37,soot)
+    for(let z of [101.2,122.4]){
+     box(a,17.92,z,2.8,36.16,2.6,cement);block(a,z,2.8,2.6,0,36)
+     for(let v of [-1,1])rod(a,26,z,a+v*5,36,z,1.08,cement,6,1.65)
+     for(let v=1;v<32;v+=5)box(a,v,z,3.02,.36,2.82,soot)
     }
-    box(a,28,110,3.16,4,9,cement)
+    box(a,34.4,111.8,3.16,2.8,23.8,cement)
    }
    for(let z of [104.46,118.84]){
     box(u,42.71,z,1.31,9.12,1.01,cement)
@@ -36,13 +37,18 @@ export function southWorks(ctx){
   for(let k=0;k<t;k++){
    let y=48.2+k*3.86,w=k===t-1&&i%2?19:26.3
    box(x,y+.13,111.7,w+.91,.34,15.38,soot)
-   box(x,y+1.98,111.7,w,3.56,11.02,m)
+   box(x,y+1.98,111.7,w,3.56,10.36,m)
+   for(let face of [-1,1]){
+    box(x,y+.559,111.7+face*5.36,w-.02,.53,.42,m)
+    box(x,y+3.47,111.7+face*5.36,w-.02,.57,.42,m)
+    for(let j=0;j<=6;j++)box(x+(j-3)*w/6,y+2,111.7+face*5.368,w*.036,2.4,.41,m)
+   }
    for(let d of [-1,1]){
-    let z=111.7+d*5.56
+    let z=111.7+d*5.31
     for(let j=0;j<6;j++){
      let u=x+(j-2.5)*w/6
      if(R()<.12)continue
-     box(u,y+2,z,w*.131,2.38,.19,glaze)
+     box(u,y+2,z,w*.132,2.38,.035,glaze)
      box(u,y+2,z+d*.121,.095,2.4,.08,iron)
      if(R()<.34)box(u,y+2.67,z+d*.15,w*.128,.89,.12,teal)
      if(R()<.15)wild.vine(u,y+1,z+d*.31,2+R()*7,1.45,d<0?Math.PI:0)

@@ -40,7 +40,7 @@ export function distanceModel(ctx){
    t.far=indices.length
    for(let j=0;j<n;j+=3)if(!far.has(j))indices.push(j,j+1,j+2)
    g.setAttribute('position',new T.Float32BufferAttribute(t.pos,3));g.setAttribute('color',new T.Float32BufferAttribute(t.col,3));g.setIndex(indices);g.computeVertexNormals()
-   const m=new T.Mesh(g,mat);m.name='Distance';m.matrixAutoUpdate=false;m.visible=false;scene.add(m);t.shell=m
+   const m=new T.Mesh(g,mat);m.userData.fixedWorld=true;m.name='Distance';m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;m.visible=false;scene.add(m);t.shell=m
   }
   t.pos=t.col=t.faces=null
  }
@@ -48,7 +48,7 @@ export function distanceModel(ctx){
  ctx.cbs.unshift(()=>{for(let t of tiles.values())if(!t.nearby)for(let m of t.members)m.visible=m.userData.prevVisible
   for(let o of rest)if(o.hidden)o.m.visible=o.v})
  ctx.animate((time,dt,camera)=>{
-  const p=camera.position,q=ctx.detail??2,d=[62,83,106][q],reach=Math.min(1070,275+Math.max(0,p.y-39)*5.5)
+  const p=camera.position,q=ctx.detail??2,d=[72,96,124][q],reach=Math.min(1070,275+Math.max(0,p.y-39)*5.5)
   for(let t of tiles.values()){
    const dist=p.distanceTo(t.center)-t.r
    t.nearby=dist<d

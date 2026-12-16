@@ -1,5 +1,5 @@
 import {seed} from './core.js'
-export function districtShop({part:P,beam:B,bar:R,exhibit:E,board:S,idx,x,z,paint,oak,metal,red,ochre,stone,slate,bone,teal,green,window:g,cover}){
+export function districtShop({part:P,beam:B,bar:R,exhibit:E,board:S,bushAt,potAt,idx,x,z,paint,oak,metal,red,ochre,stone,slate,bone,teal,green,window:g,clear,cover}){
  const r=seed(721+idx),pi=Math.PI
  const west=x< -190&&z<170,east=x>188,coast=z>210
  const style=idx===0?0:west?1+idx%3:coast?4+idx%2:east?6+idx%2:idx%4===0?0:8+idx%2
@@ -22,11 +22,11 @@ export function districtShop({part:P,beam:B,bar:R,exhibit:E,board:S,idx,x,z,pain
    let a=d*q;P(a,0,6.6,2.1,.7,7.77,stone)
    for(let j=0;j<8;j++){
     const v=j*.88+3.46
-    R(a,.7,v,a,1.14,v,.32,red)
-    for(let k=0;k<5;k++)R(a,1.11,v,a+1.29*r()-.64,1.39+r()*2,v+r()-.5,.142,green)
+    potAt(a,.7,v,.33,.44,red)
+    if(bushAt&&j%2===0)bushAt(a,1.06,v,.64)
    }
   }
-  S(0,8.04,1.6,5.51,.85,label)
+  S(0,8.04,1.44,5.51,.85,label)
  }else if(style<=3){
   let h=style===2?6.6:10.1
   P(0,0,11.38,20.8,h,.34,teal)
@@ -38,8 +38,15 @@ export function districtShop({part:P,beam:B,bar:R,exhibit:E,board:S,idx,x,z,pain
    }
    for(let j=0;j<4;j++){
     const v=3.48+2.18*j
-    P(d*9.88,0,v,.43,h,2.12,g)
-    B(d*9.56,h/2,v,.31,h,.16,ochre)
+    P(d*9.88,0,v,.43,.84,2.18,stone)
+    B(d*9.88,h-.32,v,.43,.64,2.18,paint)
+    B(d*9.88,.84,v,.59,.091,2.18,oak)
+    for(const dir of [-1,1])B(d*9.88,h/2,v+dir*1.044,.23,h,.092,ochre)
+    const rows=h>7?3:2,span=(h-1.48)/rows
+    for(let i=0;i<rows;i++){
+     B(d*9.88,.84+(i+.5)*span,v,.014,span-.065,2,clear)
+     B(d*9.88,.84+(i+1)*span,v,.17,.078,2,oak)
+    }
    }
    if(style===2){
     desk(d*5.9,6.4,teal,'clock glasses camera hair')
@@ -60,7 +67,7 @@ export function districtShop({part:P,beam:B,bar:R,exhibit:E,board:S,idx,x,z,pain
    }
   }
   for(let j=0;j<4;j++)B(0,h-.19*j,1.1+j*.21,21-j*.38,.17,.48,j%2?teal:ochre)
-  S(0,h-1.45,2.42,5.29,1.04,label)
+  S(0,h-1.48,2.34,5.29,.96,label)
   B(0,h-.7,2.53,4.12,1.24,.15,teal)
  }else if(style===4||style===8){
   for(let d of [-1,1]){
@@ -78,7 +85,7 @@ export function districtShop({part:P,beam:B,bar:R,exhibit:E,board:S,idx,x,z,pain
     P(u,0,v,1.19,.47,1.22,oak)
     for(let k=0;k<6;k++)R(u-.37+k%3*.37,.46,v-.23+.48*(k%2),u-.37+k%3*.37,.74,v-.23+.48*(k%2),.16,[red,green,ochre][j%3])
    }
-   if(d<0)S(a,2.97,2.99,4.67,.66,label)
+   if(d<0)S(a,2.97,2.78,4.67,.66,label)
   }
  }else if(style===5||style===7){
   const reach=7+r()*8

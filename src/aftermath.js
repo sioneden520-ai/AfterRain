@@ -52,12 +52,10 @@ export function aftermath(ctx){
  for(let j=0;j<8;j++)bar(-1,h,v,-R(2,4.52),h-R(.14,1.37),v+R(-.12,.35),.026,iron)
  }
  }
- collapse(-16.24,17.42,-18.95,.524,14);
- collapse(128,12.23,-79,.722,11,-1);
- collapse(-242,9.1,22,.58,12,1);
- collapse(86,12.8,-254,.46,13,-1);
- collapse(-86,8.52,195,.57,13,1);
- collapse(239,13.2,76,.4,10,1);
+ // Keep only the two downtown collapsed towers anchored onto real high-rise rooftops (remove the 4 floating slabs over low-rise roofs!).
+ for(const [cx,cy,cz,ang,len,fc] of [[-16.24,17.42,-18.95,.524,14,1],[128,12.23,-79,.722,11,-1]]){
+  collapse(cx,cy,cz,ang,len,fc);
+ }
  // A mature trunk has split a car shell. Exposed roots have raised the asphalt unevenly.
  function root(x,z,ang,len,w){
   let y=pavement(x,z),dx=Math.sin(ang),dz=Math.cos(ang);
@@ -82,7 +80,7 @@ export function aftermath(ctx){
  }
  }
  grove(-2.39,38.52,19.5);grove(6.44,21.13,16.3);
- for(let [x,z]of [[-13,44],[87,9],[113,49],[-63,-46],[-62,95],[138,-128],[262,66],[-235,106],[-301,-68],[191,-53],[124,162],[-14,-242],[-105,241],[75,421]]){
+ for(let [x,z]of [[-13,44],[87,9],[113,49],[-63,-46],[-62,95],[138,-128],[262,66],[-235,106],[-301,-68],[191,-53],[124,152],[-14,-242],[-105,241],[75,421]]){
  if(!occupied(x,z,1.32))grove(x,z,R(14,22))
  }
  // Paint loss and water stains on the printed emergency notice.

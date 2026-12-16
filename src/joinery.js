@@ -14,14 +14,14 @@ export function joinery(ctx){
  function shop(f,u,v,w,i){
   const {B,C,K,R}=tools(f),t=paints[i],p=f.at(u,0,v),rng=seed(7681+Math.round(p[0]*133+p[2]*77)),kind=(i+Math.abs(Math.floor(p[0]+p[2])))%4
   const n=w>10?5:4,d=(w-.52)/n,l=u-w*.5+.26
-  // Continuous masonry plinth and lintel; the deep jambs carry both faces.
-  K(u,.621,v-.08,w,.77,.57,stone);K(u,3.8,v-.06,w,1.005,.59,t)
+  // Continuous masonry plinth and lintel; signboard sits cleanly below porch fascia (y < 4.08)!
+  K(u,.621,v-.08,w,.77,.57,stone);K(u,3.66,v-.06,w,.82,.59,t)
   C(u,.395,v+.236,w+.048,.277,.18,iron,0,0,0,.025)
   C(u,1.029,v-.05,w+.046,.11,.785,bone,0,0,0,.025)
-  C(u,3.32,v+.12,w+.028,.123,.68,iron,0,0,0,.025)
-  C(u,3.875,v+.31,w-.14,.769,.22,iron,0,0,0,.03)
-  f.panel(u,3.553,v+.437,w-.33,.64,[i%4*512+7,2051+Math.floor(i/4)*256,498,52],0xffebc6)
-  for(let y of [3.51,4.234])C(u,y,v+.405,w,.068,.142,brass,0,0,0,.015)
+  C(u,3.26,v+.12,w+.028,.11,.68,iron,0,0,0,.025)
+  C(u,3.69,v+.31,w-.14,.70,.22,iron,0,0,0,.03)
+  f.panel(u,3.39,v+.437,w-.33,.60,[i%4*512+7,2051+Math.floor(i/4)*256,498,52],0xffebc6)
+  for(let y of [3.35,4.03])C(u,y,v+.405,w,.060,.142,brass,0,0,0,.015)
   for(let a of [-1,1]){
    const x=u+a*(w*.5-.16)
    B(x,2.19,v-.07,.32,4,.72,stone)

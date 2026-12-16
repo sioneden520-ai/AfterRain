@@ -1,5 +1,5 @@
 // North exchange district. Each plot uses an independent, reproducible fracture field.
-import {seed as makeSeed} from './core.js';
+import {seed as makeSeed,makeNormalMap} from './core.js';
 export function north(ctx){
   const {T,scene,box,rod,block,wild,sign}=ctx;
   let state=328137;
@@ -129,8 +129,9 @@ export function north(ctx){
     for(let i=0;i<1100;i++)rect(rand()<.6?'#15171640':'#ece5cc2b',rand()*S,rand()*S,rand()*4+.5,1+rand()**3*37);
     a.restore()
   }
-  const atlas=new T.CanvasTexture(sheet);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=8;
-  const skin=new T.MeshStandardMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,roughness:.84,metalness:.06});
+  const atlas=new T.CanvasTexture(sheet);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=16;
+  const atlasNorm=makeNormalMap(sheet,1.65,1024);
+  const skin=new T.MeshStandardMaterial({map:atlas,normalMap:atlasNorm,normalScale:new T.Vector2(.68,.68),vertexColors:true,side:T.DoubleSide,roughness:.84,metalness:.06});
   skin.customProgramCacheKey=()=> 'northWeatheredPBR';
   skin.onBeforeCompile=shader=>{
     shader.uniforms.decayMap={value:ctx.noise};
@@ -152,7 +153,7 @@ export function north(ctx){
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.048,.066,.022)*(.45+spore.r*.9),fern*.88);
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=clamp(mix(roughnessFactor+(spore.a-.5)*.16+fern*.18-stain*.18,.18,northGlass),.14,.97);
+      roughnessFactor=clamp(mix(roughnessFactor+(spore.a-.5)*.16+fern*.18-stain*.18,.24+.46*stain+.2*fern,northGlass),.14,.97);
     `).replace('#include <opaque_fragment>',`
       if(northGlass>.05){
         vec3 n=normalize(normal+vec3((age.b-.5)*.043,(silt.b-.5)*.048,0.));
@@ -160,7 +161,9 @@ export function north(ctx){
         float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
         float skyline=texture2D(decayMap,ray.xz*.54).g;
         float crest=smoothstep(.01,.37,ray.y+.38*skyline-.235);
-        outgoingLight+=vec3(.69,.81,.89)*(.02+crest*(.11+fresnel*.34))*northGlass;
+        float salt=smoothstep(.35,.8,.42*stain+.28*spore.r+.30*silt.g);
+        outgoingLight=mix(outgoingLight,outgoingLight*.59+vec3(.078,.062,.032),northGlass*salt);
+        outgoingLight+=vec3(.54,.71,.76)*(.014+crest*(.082+fresnel*.42))*northGlass*(1.-salt*.85);
       }
       #include <opaque_fragment>
     `);

@@ -131,10 +131,17 @@ export function docks(ctx) {
     function sub(x,z,ry=0,y=0){let [u,t,v]=pt(x,y,z);return frame(u,v,a+ry,t)}
     return {b,col,solid,R,tile,vine,sprout,sub}
   }
-  const main=frame(0,308)
+  const main=frame(0,308),deckRoad=mat(0x525756,'concrete')
   const {solid,b,R,vine,col}=main
   for(const s of [-1,1]){
-    solid(0,.1,s*31.4,12,.2,2,silt)
+    // Smooth sloped approach ramp + riveted steel expansion joint linking the asphalt road onto the bridge deck!
+    const seamZ=308+s*30.6,rampLen=3.8,rampZ=seamZ+s*rampLen*.5,ry=s>0?0:PI
+    ctx.wedge(0,.16,rampZ,11.58,.32,rampLen,deckRoad,ry)
+    b(0,.325,s*30.6,11.2,.022,.44,iron)
+    for(let k=0;k<6;k++){
+     const f=(k+.5)/6,sz=s*(30.6+(k+.5)*(rampLen/6))
+     col(0,sz,11.4,rampLen/6+.06,-.05,.32*(1-f))
+    }
     solid(5.72*s,.23,0,1.08,.46,61.5,stone)
     b(s*4.86,.328,0,.09,.01,60,0xa69865)
     const x=s*5.7
@@ -170,14 +177,17 @@ export function docks(ctx) {
       if(i%3===0)main.sprout(s*5.1,.38,z,.55)
     }
   }
-  solid(0,.09,0,11.58,.46,61.2,mat(0x696b64,'concrete'))
+  solid(0,.09,0,11.58,.46,61.2,deckRoad)
   for(let z=-29;z<=29;z+=4) if(r()>.24)b(0,.334,z,.14,.012,1.75,0xb7a675,.01)
   b(0,8.52,-21,5.25,.94,.13,sign('临 港 大 桥    07',5,.9,'#354f48','#c4bc95'))
   for(let x of [-2,2])R(x,8.58,-21,x,9.7,-21,.053,iron)
   R(-5.65,9.62,-21,5.65,9.62,-21,.17,iron)
   for(const s of [-1,1]){
     const f=frame(-112,308,s===1?0:PI),{b,solid,R,vine,col,tile}=f
-    solid(0,.06,19.5,9.1,.52,23,stone)
+    solid(0,.06,19.5,9.1,.52,23,deckRoad)
+    ctx.wedge(-112,.16,308+s*32.8,9.1,.32,3.6,deckRoad,s>0?0:PI)
+    b(0,.325,31,8.9,.022,.38,iron)
+    for(let k=0;k<6;k++)col(0,31+(k+.5)*.6,8.9,.65,-.05,.32*(1-(k+.5)/6))
     for(let j=0;j<11;j++){
       let x=(j-5)*.8,z=5+r()*2.9
       tile(10,[[x-.4,.32,8.1],[x+.4,.32,8.1],[x+.4,-.14,z-.2],[x-.4,.18,z+.5]])

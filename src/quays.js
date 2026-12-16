@@ -87,10 +87,9 @@ export function quays(ctx){
    }
    for(let q=0;q<2;q++)R(X(3+.33*q),0,f+side*.2,X(3+.33*q),top,f+side*.2,.136,iron)
   }
-  for(let j=0;j<9;j++){
-   const v=z+w*.37-j*.31,t=1+r()*4
-   B(X(.54),4.59-t*.5,v,.14,t,.078,leafy)
-   for(let k=0;k<8;k++)B(X(.39+r()*.29),4.53-r()*t,v+.32*r(),.36,.34,.28,leafy,r()*pi)
+  for(let j=0;j<5;j++){
+   const v=z+w*.34-j*.82,t=1.6+r()*3.4
+   if(ctx.wild)ctx.wild.vine(X(.42),h+4.52-altitude(v,X(.42)),v,t,1.1,d>0?pi*.5:-pi*.5)
   }
   cover(X(10),z,17.4,w,top+.24)
  }
@@ -120,16 +119,10 @@ export function quays(ctx){
   const x=-152+(i%2?1:-1)*10.33
   K(x,0,z,2.68,.56,4.7,foot)
   B(x,.59,z,2.38,.092,4.43,leafy)
-  R(x,.6,z,x+.51,4.91,z,.35,wood,9,.21)
-  ctx.globalBlock(altitude,x,z,.79,.78,h+.58,h+4.41)
-  for(let k=0;k<10;k++){
-   let a=pi*k*.764,u=x+2.42*Math.cos(a),v=z+2.42*Math.sin(a),H=4+r()*3.24
-   R(x+.27,2.47+k*.19,z,u,H,v,.144,wood,6,.037)
-   if(i!==3)for(let q=0;q<5;q++)R(u,H,v,u+r()*2-1,H+1.24*r(),v+r()*2-1,.69,q%3?leafy:wood,6,.09)
-  }
-  for(let k=0;k<31;k++){
-   let a=x+r()*3-1.5,v=z+r()*5.6-2.8
-   R(a,.03,v,a+.31*r(),.52+r()*.72,v+.31,.042,leafy,4,.008)
+  if(ctx.wild){
+   if(i!==3)ctx.wild.tree(x,z,7.2+r()*2.6,h+.58-altitude(z,x))
+   ctx.wild.bush(x,z-1.2,.88,h+.58-altitude(z-1.2,x))
+   ctx.wild.bush(x,z+1.2,.88,h+.58-altitude(z+1.2,x))
   }
  }
  for(let [i,z] of [-797,-773,-671,-745].entries()){
@@ -194,11 +187,13 @@ export function quays(ctx){
   }
   for(let z of [-914,-612])for(let q=0;q<12;q++){
    const x=d*(13+q*26)
+   // Keep 4 wide boulevard portals open on the south border (z=-612) linking North Quays & North Line to the Main City!
+   if(z===-612&&(Math.abs(x+152)<20||Math.abs(x)<20||Math.abs(x-56)<20||Math.abs(x-174)<20))continue
    K(x,0,z,26,2.31,2,foot)
    for(let j=0;j<3;j++)B(x-8+j*8,2.4,z,6,.22,1.3,iron)
-   if(q%3!==0){
-    R(x,0,z+(z===-914?-7:7),x,12+r()*16,z+(z===-914?-7:7),5.8,blue,16)
-    for(let y=1;y<12;y+=3)R(x,y,z+(z===-914?-7:7),x,y+.31,z+(z===-914?-7:7),5.97,iron,16)
+   if(q%3!==0&&z===-914){
+    R(x,0,z-7,x,12+r()*16,z-7,5.8,blue,16)
+    for(let y=1;y<12;y+=3)R(x,y,z-7,x,y+.31,z-7,5.97,iron,16)
    }
   }
  }
@@ -263,6 +258,65 @@ export function quays(ctx){
     }
    }
    cover(x,z,W,D,10.58)
+  }
+ }
+ // Infill North Quays industrial yards: worker dormitories, corrugated container depots, gantry bays & overgrown pocket groves!
+ const yardTitles=['北埠调度所','三号船材库','工区食堂','给水机修班','江北职工宿舍','货运寄存处','码头水电班','北线物资站']
+ function yardBlock(x,z,w,d,floors,idx){
+  const top=floors*3.65,accent=[blue,red,brass,iron][idx%4]
+  K(x,0,z,w,top,d,idx%3===0?wall:foot)
+  B(x,top+.22,z,w+.56,.44,d+.56,foot)
+  for(let fl=0;fl<floors;fl++){
+   const y=fl*3.65+1.85
+   for(const s of [-1,1]){
+    for(let k=-2;k<=2;k++){
+     const u=x+k*(w*.18)
+     B(u,y,z+s*(d*.5+.06),w*.12,1.85,.14,dark)
+     B(u,y-.98,z+s*(d*.5+.12),w*.14,.14,.28,accent)
+    }
+    B(x,fl*3.65+.08,z+s*(d*.5+.18),w+.3,.22,.42,wall)
+   }
+  }
+  label(x,3.35,z+d*.5+.22,Math.min(7.2,w*.55),yardTitles[idx%yardTitles.length],0,idx%2?'#244246':'#6c3b2c')
+  // Rooftop water tank + stair bulkhead
+  B(x-w*.22,top+1.55,z-d*.14,w*.26,2.7,d*.28,wall)
+  R(x+w*.2,top+.2,z+d*.14,x+w*.2,top+2.4,z+d*.14,1.35,accent,14)
+  if(ctx.wild)ctx.wild.vine(x+w*.3,h+top-altitude(z+d*.5,x+w*.3),z+d*.5+.18,Math.min(top*.7,6.5),1.6,0)
+  cover(x,z,w,d,top+.44)
+ }
+ function containerYard(x,z,idx){
+  const cols=[blue,red,brass,iron]
+  for(let k=-1;k<=1;k++){
+   const cz=z+k*3.35,rot=(k===0&&(idx%2))?.14:0
+   K(x,0,cz,7.6,2.65,2.55,cols[(idx+k+4)%4])
+   for(let r0=-3;r0<=3;r0++)B(x+r0*1.02,1.34,cz+1.31,.12,2.45,.08,iron)
+   if(k===0&&idx%3!==0)K(x+.4,2.65,cz,7.4,2.6,2.5,cols[(idx+2)%4])
+  }
+  // Stacked timber & steel pipe rack + overgrown yard bushes
+  K(x-6.2,0,z-2.2,2.4,.85,5.6,wood)
+  for(let p0=-2;p0<=2;p0++)R(x-6.2,1.12,z-2.2+p0*.36,x-6.2+4.8,1.12,z-2.2+p0*.36,.13,iron,8)
+  if(ctx.wild){
+   ctx.wild.tree(x+6.4,z+4.4,7.8+r()*3.4,h-altitude(z+4.4,x+6.4))
+   ctx.wild.bush(x-5.2,z+4.6,1.15,h-altitude(z+4.6,x-5.2))
+   ctx.wild.grass(x+5.4,z-4.2,1.35,h-altitude(z-4.2,x+5.4))
+  }
+ }
+ // Populate the wide vacant central & flank blocks (strictly clear of x=-152, x=174, z=-827/-732/-637 cross streets & south portals!)
+ const northBlocks=[
+  [-38,-882,22,26,3],[-38,-786,20,38,4],[-38,-686,20,36,3],
+  [128,-882,22,26,3],[128,-786,20,38,3],[128,-686,20,36,4],
+  [-268,-788,22,42,3],[-268,-686,22,40,4],[268,-788,22,42,3],[268,-686,22,40,3]
+ ]
+ northBlocks.forEach((b,i)=>yardBlock(...b,i))
+ ;[[-108,-882],[-108,-784],[-108,-686],[22,-882],[22,-786],[22,-686],[-268,-882],[268,-882]].forEach(([cx,cz],i)=>containerYard(cx,cz,i))
+ // Pocket roadside groves & timber bicycle sheds along the white cross-streets
+ for(const z of [-814,-745,-719,-650]){
+  for(const x of [-114,-66,-14,34,116,144]){
+   if(ctx.wild){
+    ctx.wild.tree(x,z,6.8+r()*3.8,h-altitude(z,x))
+    ctx.wild.bush(x+1.6,z+(r()-.5)*1.8,.95+r()*.4,h-altitude(z,x+1.6))
+    ctx.wild.grass(x-1.4,z,.95,h-altitude(z,x-1.4))
+   }
   }
  }
  // Tall chimney clusters and a second bank beyond the freight yard.

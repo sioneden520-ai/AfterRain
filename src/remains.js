@@ -1,4 +1,5 @@
 import {seed,paper,texture} from './core.js'
+import {altitude} from './relief.js'
 export function remains(P){
  const {ctx,pi,B,R,K,solid,tag,obj,note,ivory,grey,deep,metal,red,gold,teal,wood,pane,green}=P
  const r=seed(1172),{T,scene,mat}=ctx
@@ -95,8 +96,8 @@ export function remains(P){
   if(s<0)box(s*23,60-s*4,0,15,7,22,salt,0,-.19,-s*.28)
   if(s<0)for(let j=0;j<7;j++)box(s*22,62-s*4,9-j*2.63,16.3,2,1.64,j===4?rust:olive,0,0,-s*.28)
   for(let j=0;j<4;j++){
-   let u=s*(17+j*1.67)
-   bar(u,54,-7,u-4,68+r()*16,-14,.71,black,10)
+   let u=s*(18+j*1.4),sy=54-s*4
+   bar(u,sy,.5,u-s*2.5,sy+14+r()*10,-6.5,.68,black,10)
   }
  }
  // Fallen forward, with the single optical drum hanging over the avenue.
@@ -115,7 +116,7 @@ export function remains(P){
  }
  for(let j=0;j<17;j++){
   let x=-30+3.03*j,y=51+r()*7
-  for(let k=0;k<11;k++)box(x+Math.sin(k*1.66)*.42,y-k*1.39,11+r()*.72,1.41,1.94,1.04,green,k)
+  if(ctx.wild)ctx.wild.vine(X+x,125.13+y-altitude(Z+11.4,X+x),Z+11.4,12+r()*5,1.8,0)
  }
  // Splintered right shoulder and oxide-stained detached shoulder cover.
  for(let j=0;j<20;j++){
@@ -136,7 +137,10 @@ export function remains(P){
    box(x,1.35,z,8.75,2.69,3.17,grey,0,.03,.025)
    box(x,2.8,z,8.83,.24,3.29,salt)
    hit(x,z,8.75,3.17,2.9)
-   for(let j=0;j<5;j++)bar(x-3.1+j*1.52,2.84,z,x-3.1+j*1.52+.75,3+r()*1.7,z+.61,.63,green,5,.049)
+   if(ctx.wild)for(let j=0;j<3;j++){
+    const bx=X+x-2.6+j*2.6,bz=Z+z;
+    ctx.wild.bush(bx,bz,1.05,125.13+2.85-altitude(bz,bx));
+   }
   }
   for(let q=0;q<7;q++){
    const u=s*(10+r()*15),z=21+r()*19
@@ -148,9 +152,12 @@ export function remains(P){
    box(x,.11,z,.34+r()*1.8,.12+r()*.34,.25+r()*.69,j%4?grey:rust,r()*pi,.14,.12)
   }
   const u=s*13
-  bar(u,0,65,u+s*2.44,11,63,.28,metal)
-  bar(u+s*2.44,11,63,u+s*5.2,12,63,.21,metal)
-  box(u+s*5.2,11.8,63,1.78,.44,.88,deep)
+  bar(u,0,65,u,1.2,65,.34,grey,12,.24)
+  bar(u,1.15,65,u+s*2.44,10.8,63,.21,metal,10,.13)
+  bar(u+s*2.44,10.8,63,u+s*5.1,11.9,63,.11,metal,8,.07)
+  bar(u+s*2.2,9.4,63.3,u+s*4.1,11.4,63,.06,gold,6)
+  bar(u+s*5.1,11.62,63,u+s*5.1,12.05,63,.54,deep,14,.18)
+  bar(u+s*5.1,11.24,63,u+s*5.1,11.64,63,.28,salt,12,.34)
   hit(u,65,.56,.56,3)
  }
  for(let j=0;j<15;j++){

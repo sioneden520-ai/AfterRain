@@ -8,7 +8,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 export function walker(ctx,camera,audio){
  const {touches,near}=ctx;
  const input=new Set(),h=1.69,r=.304;
- let swimClock=0,lastSurface=0,phase=0,cool=0,vy=0,smooth=0,grounded=true,step=0,vx=0,vz=0,wave=0,sprint=false,look=0;
+ let swimClock=0,lastSurface=0,phase=0,cool=0,vy=0,smooth=0,grounded=true,step=0,vx=0,vz=0,wave=0,sprint=false,sprintBlend=0,look=0;
  const p={x:2,z:46,y:0,yaw:-.065,pitch:.073,zoom:false,light:false,distance:0};
  function wet(){
  let pond=Math.abs(p.z-308)>28,level=pond?.172:0,d=depth(p.x,p.z);
@@ -16,7 +16,7 @@ export function walker(ctx,camera,audio){
  p.dip=Math.min(p.depth,1.28);
  }
  function set(x=2,z=46,y=0,yaw=-.065,pitch=.073){
- Object.assign(p,{x,z,y,yaw,pitch});wet();smooth=y-p.dip;swimClock=0;vy=vx=vz=0;grounded=true;wave=0;sync(0)
+ Object.assign(p,{x,z,y,yaw,pitch});wet();smooth=y-p.dip;swimClock=0;vy=vx=vz=0;grounded=true;wave=0;sprintBlend=0;sync(0)
  }
  function clear(){input.clear();p.zoom=false;vx=vz=0}
  function turn(dx,dy){p.yaw+=dx*(p.zoom?.44:1);p.pitch=clamp(p.pitch-dy*(p.zoom?.44:1),-1.42,1.51)}
@@ -46,7 +46,7 @@ export function walker(ctx,camera,audio){
  function axis(k,amount){
  if(Math.abs(amount)<1e-8)return;
  let x=k==='x'?p.x+amount:p.x,z=k==='z'?p.z+amount:p.z;
- if(Math.max(Math.abs(x),Math.abs(z))>567&&p.y<30&&!(z>=-923&&z<=-605&&Math.abs(x)<327))return;
+ if(Math.max(Math.abs(x),Math.abs(z))>567&&p.y<30&&!(z>=-923&&z<=-514&&Math.abs(x)<327))return;
  const beforeY=ctx.altitude(p.z,p.x),delta=ctx.altitude(z,x)-beforeY;
  // Work in world elevation during jumps and falls. A fractured face is not a staircase.
  const elevated=beforeY+p.y>52&&p.y>18||beforeY+p.y< -54;
@@ -81,10 +81,12 @@ export function walker(ctx,camera,audio){
  let dirx=Number(input.has('KeyD'))-Number(input.has('KeyA'))+analog.x,dirz=Number(input.has('KeyW'))-Number(input.has('KeyS'))+analog.z;
  turn((Number(input.has('ArrowRight'))-Number(input.has('ArrowLeft')))*dt*1.77,(Number(input.has('ArrowDown'))-Number(input.has('ArrowUp')))*dt*1.4);
  sprint=input.has('ShiftLeft')||input.has('ShiftRight')||analog.run;cool-=dt;
- let speed=(p.zoom?2.16:sprint?7.34:4.08)/Math.max(1,Math.hypot(dirx,dirz)),s=Math.sin(p.yaw),c=Math.cos(p.yaw);
- wet();if(p.swim)speed=(sprint?3.06:1.93)/Math.max(1,Math.hypot(dirx,dirz));else speed*=1-.47*Math.min(1,p.depth/1.22);
+ const moving=Math.hypot(dirx,dirz)>.05;
+ sprintBlend+=((sprint&&moving&&!p.zoom?1:0)-sprintBlend)*(1-Math.exp(-8.5*dt));
+ let speed=(p.zoom?2.16:4.08+3.52*sprintBlend)/Math.max(1,Math.hypot(dirx,dirz)),s=Math.sin(p.yaw),c=Math.cos(p.yaw);
+ wet();if(p.swim)speed=(1.93+1.13*sprintBlend)/Math.max(1,Math.hypot(dirx,dirz));else speed*=1-.47*Math.min(1,p.depth/1.22);
  if(p.swim)speed*=.96+.116*Math.cos(swimClock);
- const friction=1-Math.exp(-dt*(p.swim?4.6:grounded?18:6.4));
+ const friction=1-Math.exp(-dt*(p.swim?4.6:grounded?(14.5-3.5*sprintBlend):6.4));
  vx+=((dirx*c+dirz*s)*speed-vx)*friction;vz+=((dirx*s-dirz*c)*speed-vz)*friction;
  let ox=p.x,oz=p.z;
  let n=Math.max(1,Math.ceil(Math.hypot(vx,vz)*dt/.084));
@@ -105,23 +107,24 @@ export function walker(ctx,camera,audio){
  }else {p.y=y;grounded=false}
  }
  let distance=Math.hypot(p.x-ox,p.z-oz,p.y>32?0:ctx.altitude(p.z,p.x)-ctx.altitude(oz,ox));p.distance+=distance;
- wet();let stride=p.swim?(sprint?2.36:1.89):sprint?1.52:1.04;
+ wet();let stride=p.swim?(1.89+.47*sprintBlend):(1.04+.88*sprintBlend);
  if(p.swim){swimClock+=dt*(distance>.002?5.7:2.4);if(!lastSurface)ctx.splash(p.x,p.z)}
  lastSurface=p.swim;
  if(grounded){
  phase+=distance*Math.PI/stride;step+=distance;
  if(step>stride){if(p.swim){audio.step('swim',2);const hand=Math.cos(phase)>0?1:-1;ctx.splash(p.x+.55*s+.27*hand*c,p.z-.55*c+.27*hand*s)}else footfall(distance/Math.max(.001,dt));step%=stride}
  }
- wave+=(Math.min(1,distance/Math.max(.0001,dt)/4)*(grounded?1:0)-wave)*(1-Math.exp(-11*dt));
- smooth+=(p.y-p.dip-smooth)*(1-Math.exp(-(grounded?19:31)*dt));
- smooth=clamp(smooth,p.y-p.dip-.14,p.y-p.dip+.16);
+ wave+=(Math.min(1,distance/Math.max(.0001,dt)/4)*(grounded?1:0)-wave)*(1-Math.exp(-10*dt));
+ smooth+=(p.y-p.dip-smooth)*(1-Math.exp(-(grounded?16:28)*dt));
+ smooth=clamp(smooth,p.y-p.dip-.16,p.y-p.dip+.18);
  sync(dt)
  }
  function sync(dt){
- camera.position.set(p.x,ctx.altitude(p.z,p.x)+smooth+1.609+(p.swim?Math.sin(swimClock)*.048:Math.sin(phase*2)*wave*.025),p.z);
- camera.rotation.set(p.pitch,-p.yaw,p.swim?.013*Math.sin(swimClock*.5):Math.sin(phase)*wave*.0022,'YXZ');
+ const bobAmp=.022-.007*sprintBlend;
+ camera.position.set(p.x,ctx.altitude(p.z,p.x)+smooth+1.609+(p.swim?Math.sin(swimClock)*.048:Math.sin(phase*2)*wave*bobAmp),p.z);
+ camera.rotation.set(p.pitch,-p.yaw,p.swim?.013*Math.sin(swimClock*.5):Math.sin(phase)*wave*(.0020-.0006*sprintBlend),'YXZ');
  look+=((p.zoom?1:0)-look)*(1-Math.exp(-15*dt));
- let fov=66-35*look+(sprint?wave*3:0);
+ let fov=66-35*look+sprintBlend*wave*5.2;
  if(Math.abs(fov-camera.fov)>.015){camera.fov=fov;camera.updateProjectionMatrix()}
  }
  return {p,set,clear,turn,jump,input,move,sync,canSave:()=>grounded}

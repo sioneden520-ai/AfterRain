@@ -23,7 +23,16 @@ export function spire(ctx){
  B(0,y+1.74,0,2*s-4,3.98,2*s-4,dark);
  for(let k=0;k<4;k++){
  let a=k*Math.PI/2,c=Math.cos(a),q=Math.sin(a);
- if(r()>.12)B(s*q,y+2,s*c,2*s-1.08,3.72,.108,windows,a);
+ if(r()>.12){
+    const span=2*s-1.08,count=Math.round(span/1.5);
+    B((s-.17)*q,y+2.105,(s-.17)*c,span,3.56,.024,mat(0x4c686e,'pane'),a);
+    for(let i=1;i<count;i++){
+     if(2*i===count)continue;
+     const u=span*(i/count-.5);
+     B(c*u+q*(s-.13),y+2.105,c*(s-.13)-q*u,.064,3.57,.178,steel,a);
+    }
+    B(q*(s-.115),y+2.89,c*(s-.115),span,.081,.20,rim,a)
+   }
  for(let i of [-1,0,1]){
  let u=i*(s-.32);B(c*u+q*s,y+2,c*s-q*u,.421,4,.57,j%7===0?rim:steel,a)
  }

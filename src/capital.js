@@ -51,11 +51,21 @@ export function capital(ctx){
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals()
- const floor=grey.clone()
+ const flatN=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);flatN.needsUpdate=true;
+ const capPbr={
+  uCapRoad:{value:ctx.noise},uCapRoadN:{value:flatN},uHasCapRoad:{value:0},
+  uCapStone:{value:ctx.noise},uCapStoneN:{value:flatN},uHasCapStone:{value:0}
+ };
+ if(ctx.assets){
+  ctx.assets.loadPBR('wet_asphalt',tex=>{if(tex.map)capPbr.uCapRoad.value=tex.map;if(tex.normalMap)capPbr.uCapRoadN.value=tex.normalMap;capPbr.uHasCapRoad.value=1;});
+  ctx.assets.loadPBR('wet_stone_floor',tex=>{if(tex.map)capPbr.uCapStone.value=tex.map;if(tex.normalMap)capPbr.uCapStoneN.value=tex.normalMap;capPbr.uHasCapStone.value=1;});
+ }
+ const floor=new T.MeshStandardMaterial({roughness:.84,metalness:.04,envMapIntensity:.85})
+ floor.customProgramCacheKey=()=>'capitalFloorPBR2K'
  floor.onBeforeCompile=sh=>{
-  sh.uniforms.cityGrain={value:ctx.noise}
+  Object.assign(sh.uniforms,{cityGrain:{value:ctx.noise}},capPbr)
   sh.vertexShader='varying vec2 capitalXZ;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n capitalXZ=position.xz;')
-  sh.fragmentShader='varying vec2 capitalXZ;uniform sampler2D cityGrain;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+  sh.fragmentShader='varying vec2 capitalXZ;uniform sampler2D cityGrain,uCapRoad,uCapRoadN,uCapStone,uCapStoneN;uniform float uHasCapRoad,uHasCapStone;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
    vec2 p=capitalXZ;
    vec3 a=texture2D(cityGrain,p*.026).rgb,b=texture2D(cityGrain,p*.29).rgb,f=texture2D(cityGrain,p*1.65).rgb;
@@ -63,24 +73,61 @@ export function capital(ctx){
    vec2 aa=fwidth(p)/vec2(2.4,1.2);
    float grout=max(smoothstep(.486-aa.x,.498+aa.x,seams.x),smoothstep(.48-aa.y,.497+aa.y,seams.y))*(1.-smoothstep(.02,.21,max(aa.x,aa.y)));
    float road=min(min(abs(p.x+219.),abs(p.x-249.)),min(abs(p.y-184.),abs(p.y+126.)));
+   float isStone=smoothstep(8.45,9.35,road+(b.r-.5)*.28);
+   float gutter=1.-smoothstep(.08,.48,abs(road-8.9));
    float wear=smoothstep(.35,.7,a.x*.65+b.z*.35);
-   vec3 c=mix(vec3(.335,.31,.257),vec3(.118,.136,.143),1.-smoothstep(8.7,9.,road));
-   c=mix(c,vec3(.54,.426,.21),wear*(1.-smoothstep(.09,.18,abs(road-7.6))));
-   c*=.66+.30*a.y+.28*b.g+.14*(f.r-.5)-grout*.51*smoothstep(8.8,9.2,road);
-   float capPud=smoothstep(.60,.77,a.z*.55+b.y*.45)*(1.-smoothstep(9.2,11.5,road)*.3);
-   float capLuma=dot(c,vec3(.299,.587,.114));
-   diffuseColor.rgb=mix(c,vec3(.101,.128,.057),smoothstep(.57,.74,a.r*.42+a.g*.28+b.r*.30)*.73);
-   diffuseColor.rgb*=1.-capPud*.18;
+   vec3 roadCol=vec3(.135,.152,.158);
+   if(uHasCapRoad>.5){
+    vec3 r2k=texture2D(uCapRoad,p*.28).rgb;
+    roadCol=mix(roadCol,r2k*vec3(.78,.82,.84),.84);
+   }
+   vec3 stoneCol=vec3(.335,.315,.268);
+   if(uHasCapStone>.5){
+    vec3 s2k=texture2D(uCapStone,p*.34).rgb;
+    stoneCol=mix(stoneCol,s2k*vec3(.76,.74,.68),.84);
+   }
+   vec3 c=mix(roadCol,stoneCol,isStone);
+   c=mix(c,vec3(.56,.44,.22),wear*(1.-smoothstep(.09,.18,abs(road-7.6))));
+   c*=.76+.24*a.y+.20*b.g+.10*(f.r-.5)-grout*.46*isStone-gutter*.24;
+   float capPud=smoothstep(.58,.76,a.z*.55+b.y*.45)*(1.-isStone*.28);
+   diffuseColor.rgb=mix(c,vec3(.088,.114,.048),smoothstep(.57,.74,a.r*.42+a.g*.28+b.r*.30)*.68);
+   diffuseColor.rgb*=1.-capPud*.24;
   `).replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
-   roughnessFactor=clamp(roughnessFactor-capPud*.50+grout*.15,.18,.98);
+   roughnessFactor=clamp(mix(.82,.18,capPud)+grout*.14*isStone,.15,.96);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
-   float capFade=smoothstep(30.,5.,length(vViewPosition));
-   normal=normalize(normal+mat3(viewMatrix)*vec3(b.r-.5,0.,b.g-.5)*.06*capFade*(1.-capPud*.85));
+   float capFade=smoothstep(48.,6.,length(vViewPosition));
+   vec3 capN=vec3(b.r-.5,0.,b.g-.5)*.06;
+   if(uHasCapRoad>.5&&isStone<.98){
+    vec3 rn=texture2D(uCapRoadN,p*.28).xyz*2.-1.;
+    capN=mix(capN,vec3(rn.x,0.,rn.y)*.28,1.-isStone);
+   }
+   if(uHasCapStone>.5&&isStone>.02){
+    vec3 sn=texture2D(uCapStoneN,p*.34).xyz*2.-1.;
+    capN=mix(capN,vec3(sn.x,0.,sn.y)*.28,isStone);
+   }
+   normal=normalize(normal+mat3(viewMatrix)*capN*capFade*(1.-capPud*.82));
   `)
  }
  const plaza=new T.Mesh(g,floor);plaza.receiveShadow=true;scene.add(plaza)
+ // Architectural granite coping & dark expansion-joint trim framing ALL upperPads (including long Upper Ring decks & hubs!) against Upper Capital's wet stone paving.
+ for(const [l,t,u,v] of ctx.upperPads){
+  const cl=Math.max(-409,l),cu=Math.min(409,u),ct=Math.max(-427,t),cv=Math.min(437,v)
+  const pw=cu-cl,pd=cv-ct,cx=(cl+cu)/2,cz=(ct+cv)/2
+  if(pw<2||pd<2)continue
+  for(const s of [-1,1]){
+   const ez=cz+s*pd*.5,ex=cx+s*pw*.5
+   if(ez>-426&&ez<436){
+    B(cx,.014,ez,pw+.42,.028,.40,ivory)
+    B(cx,.006,ez+s*.22,pw+.46,.012,.08,deep)
+   }
+   if(ex>-408&&ex<408){
+    B(ex,.014,cz,.40,.028,pd+.42,ivory)
+    B(ex+s*.22,.006,cz,.08,.012,pd+.46,deep)
+   }
+  }
+ }
  function parapet(x,z,u,v){
   const w=Math.abs(u-x),d=Math.abs(z-v),X=(x+u)/2,Z=(z+v)/2
   K(X,0,Z,w||.58,1.07,d||.58,grey)

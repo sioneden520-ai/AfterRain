@@ -69,7 +69,7 @@ export function grow(ctx){
  let temp=new T.Object3D(),color=new T.Color();
  function inst(geo,items,leaf){
  let mesh=new T.InstancedMesh(geo,leaf?new T.MeshLambertMaterial({side:T.DoubleSide}):mat(0xfff0dc,"concrete"),items.length);
- items.forEach((v,i)=>{temp.position.set(v[0],v[1],v[2]);temp.scale.set(v[3],leaf?v[3]:v[4],leaf?v[4]:v[5]);temp.rotation.set(0,v[leaf?5:6],leaf?0:R(-.32,.32));temp.updateMatrix();mesh.setMatrixAt(i,temp.matrix);mesh.setColorAt(i,color.set(v.at(-1)))});mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh)
+ items.forEach((v,i)=>{temp.position.set(v[0],v[1],v[2]);temp.scale.set(v[3],leaf?v[3]:v[4],leaf?v[4]:v[5]);temp.rotation.set(0,v[leaf?5:6],leaf?0:R(-.32,.32));temp.updateMatrix();mesh.setMatrixAt(i,temp.matrix);mesh.setColorAt(i,color.set(v.at(-1)))});mesh.receiveShadow=true;mesh.castShadow=true;mesh.userData.staticInstances=true;scene.add(mesh)
  }
  const rock=new T.IcosahedronGeometry(1,0);const pos=rock.attributes.position; for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);let k=1+Math.sin(x*3+y*5+z*2)*.24;pos.setXYZ(i,x*k,y*k,z*k)}rock.computeVertexNormals();
  const brick=new T.BoxGeometry(1.45,.62,.76);{const bp=brick.attributes.position;for(let i=0;i<bp.count;i++){let x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i);let k=.92+Math.sin(x*7+y*11+z*5)*.11;bp.setXYZ(i,x*k,y*(.88+Math.cos(x*4)*.14),z*k)}brick.computeVertexNormals()}

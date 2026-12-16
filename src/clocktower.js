@@ -11,23 +11,7 @@ export function clocktower(ctx){
  const brick=mat(0x8e4e3a,'concrete'),brickDark=mat(0x6b3a2b,'concrete'),lime=mat(0xc9bfa5,'concrete');
  const stone=mat(0x948e80,'concrete'),ash=mat(0x67645c,'concrete'),slate=mat(0x4b514e,'concrete');
  const patina=mat(0x456e64,'rust'),copper=mat(0x8c6340,'rust'),iron=mat(0x42443f,'rust'),brass=mat(0xc8a156,'rust');
- const oak=mat(0x7d583c,'wood'),walnut=mat(0x503624,'wood'),water=new T.MeshStandardMaterial({color:0x234440,roughness:.14,metalness:.22});
- const wClock={value:0};ctx.animate?.(t=>{wClock.value=t});
- if(ctx.noise)water.onBeforeCompile=sh=>{
-  sh.uniforms.wNoise={value:ctx.noise};sh.uniforms.wClock=wClock;
-  sh.vertexShader='varying vec3 wPos;varying vec2 wUV;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nwPos=(modelMatrix*vec4(transformed,1.)).xyz;wUV=uv*2.-1.;');
-  sh.fragmentShader='varying vec3 wPos;varying vec2 wUV;uniform sampler2D wNoise;uniform float wClock;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
-   #include <color_fragment>
-   vec4 wn1=texture2D(wNoise,wPos.xz*.18+vec2(wClock*.018,-wClock*.012));
-   vec4 wn2=texture2D(wNoise,wPos.xz*.42+vec2(-wClock*.022,wClock*.015));
-   float wEdge=1.-max(abs(wUV.x),abs(wUV.y));
-   float wAlgae=(1.-smoothstep(0.,.28,wEdge))*smoothstep(.38,.72,wn1.g*.6+wn2.r*.4);
-   diffuseColor.rgb=mix(diffuseColor.rgb*(.75+.45*wn1.r),vec3(.04,.078,.032),wAlgae*.75);
-  `).replace('#include <normal_fragment_maps>',`
-   #include <normal_fragment_maps>
-   normal=normalize(normal+mat3(viewMatrix)*vec3((wn1.g+wn2.b-1.)*.06,0.,(wn1.b-wn2.g)*.06));
-  `);
- };
+ const oak=mat(0x7d583c,'wood'),walnut=mat(0x503624,'wood');
 
  const B=(x,y,z,w,h,d,m,ry=0,rx=0,rz=0)=>box(X+x,F+y,Z+z,w,h,d,m,ry,rx,rz);
  const C=(x,y,z,w,h,d,m,ry=0,rx=0,rz=0,rad=.04)=>chamfer(X+x,F+y,Z+z,w,h,d,m,ry,rx,rz,rad);
@@ -172,8 +156,7 @@ export function clocktower(ctx){
   for(let side of [-1,1])K(side*2.95,0,py+s*2.85,3.3,.38,.44,lime);
   K(s*4.4,0,py,.44,.38,5.4,lime);
  }
- const poolMesh=new T.Mesh(new T.PlaneGeometry(8.4,5.3),water);
- poolMesh.rotation.x=-H;poolMesh.position.set(X,F+.14,Z+py);scene.add(poolMesh);
+ (ctx.pendingPools||=[]).push([X,F+.14,Z+py,8.4,5.3,false]);
  // Walkable low arched stone footbridge crossing the pool along x = 0 (step height <= 0.16m).
  C(0,.16,py,2.6,.22,6.4,stone,0,0,0,.03);
  C(0,.28,py,2.6,.14,3.4,lime,0,0,0,.03);

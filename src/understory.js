@@ -1,5 +1,6 @@
 import {seed,paper,texture} from './core.js'
 import {pavement} from './nature.js'
+import {ruptured} from './relief.js'
 export function groundcover(ctx){
  const {scene,T,animate}=ctx,r=seed(177286),range=(a,b)=>a+(b-a)*r(),TAU=2*Math.PI;
  // A translucent leaf with a central crease, lateral veins and flecked edges.
@@ -58,7 +59,7 @@ export function groundcover(ctx){
  }
  const shadows=[];const cells=new Map(),types=[plant(0),plant(1),plant(2)];
  function place(x,z,size,type){
-  if(Math.hypot(x-.37,z-41.94)<1.9||Math.hypot(x-28,z-84)<10.3)return;
+  if(ruptured(z,9.4)||Math.hypot(x-.37,z-41.94)<1.9||Math.hypot(x-28,z-84)<10.3)return;
   if(type===1)size*=.76;if(type===0)size*=.81;
   shadows.push([x,z,.57*size]);
   let y=pavement(x,z),key=Math.floor(x/27)*1000+Math.floor(z/27);
@@ -89,7 +90,7 @@ export function groundcover(ctx){
      m.position.set(x,y+.008,z);m.rotation.y=a;m.scale.set(s*range(.75,1.3),s,s);m.updateMatrix();mesh.setMatrixAt(k,m.matrix);
      mesh.setColorAt(k,c.setRGB(range(.41,.9),range(.51,.91),range(.56,1.09)))
    }
-   mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh);clusters.push({mesh,x:cell.x,z:cell.z});
+   mesh.userData.windCluster=true;mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh);clusters.push({mesh,x:cell.x,z:cell.z});
  }
  animate((t,dt,camera)=>{
   time.value=t;

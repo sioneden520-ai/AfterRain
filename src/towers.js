@@ -1,5 +1,6 @@
 import {joinery} from './joinery.js'
 import {prints} from './prints.js'
+import {makeNormalMap} from './core.js'
 // Streets of the drowned city. All dimensions in metres, all paint generated offline.
 export function buildTowers(ctx) {
   const { T,scene,block,wild }=ctx;
@@ -17,8 +18,14 @@ export function buildTowers(ctx) {
     const grad=p.createLinearGradient(x,y,x+(across?w:0),y+(across?0:h));grad.addColorStop(0,a);grad.addColorStop(1,b);fill(grad,x,y,w,h);
   }
   function clip(x,y,w,h){p.save();p.beginPath();p.rect(x,y,w,h);p.clip();}
-  function label(msg,x,y,w,h,col,zh=false){
-    p.save();p.fillStyle=col;p.textBaseline='middle';p.textAlign='center';p.font=(zh?'700 ':'600 ')+h+'px "Microsoft YaHei", Arial, sans-serif';p.fillText(msg,x,y,w);p.restore();
+  function label(msg,x,y,w,h,col,zh=false,fam=null){
+    p.save();p.fillStyle=col;p.textBaseline='middle';p.textAlign='center';
+    const f=fam||(zh?'"Microsoft YaHei", Arial, sans-serif':'Arial, sans-serif');
+    const wt=zh?'700 ':'600 ';
+    p.font=wt+h+'px '+f;
+    const m=p.measureText(msg).width;
+    const fs=m>w?Math.max(9,Math.floor(h*w/m)):h;
+    p.font=wt+fs+'px '+f;p.fillText(msg,x,y);p.restore();
   }
   // Blotches from capillary water and mineral runoff.
   function streaks(x,y,w,h,n){
@@ -67,13 +74,15 @@ export function buildTowers(ctx) {
       }
     }
     if(open || R()<.33){
-      p.beginPath();const cx=x+w*range(.28,.72),cy=y+h*range(.21,.89);
-      for(let j=0;j<13;j++){
-        const a=j/13*pi*2,f=open?range(.58,1.6):range(.12,.48);
-        p.lineTo(cx+Math.sin(a)*w*f,cy+Math.cos(a)*h*f);
-      }
-      p.closePath();p.fillStyle=pick(['#111818','#141918','#161a19','#1d201e']);p.fill();p.strokeStyle='#c8e3d777';p.lineWidth=1;p.stroke();
-      if(!open){for(let j=0;j<5;j++)line('#b9cccc66',.8,cx,cy,cx+w*range(-1,1),cy+h*range(-1,1));}
+      const flip=R()<.5,vertical=R()<.5,scale=open?1:.27+R()*.57;
+      if(open)R()
+      const point=(u,v)=>[x+w*(flip?1-u:u),y+h*(vertical?1-v:v)]
+      const edge=[[0,.56+R()*.42],[.17,.54],[.23,.63],[.39,.23+R()*.17],[.53,.39],[.75,.09],[.91,0]]
+      for(let j=0;j<10;j++)R()
+      p.beginPath();p.moveTo(...point(0,0))
+      for(const [u,v] of edge)p.lineTo(...point(u*scale,v*scale))
+      p.closePath();p.fillStyle=pick(['#111818','#141918','#161a19','#1d201e']);p.fill();p.strokeStyle='#c8e3d755';p.lineWidth=.75;p.stroke();
+      if(!open){for(let j=0;j<10;j++)R()}
       else if(R()<.51){fill('#4a47432f',x,y+h*.32,w,h);fill('#0a0c0b9a',x+w*.74,y+h*.4,w*.19,h);}
     }
     fade(x,y,w,Math.min(26,h*.3),'#090f0ec9','#090f0e00');
@@ -153,26 +162,64 @@ export function buildTowers(ctx) {
       for(let t=12;t<30;t+=3)fill('#23261a96',4,t,range(7,15),1);
       p.restore();
     }
-    const light=[0,3,5,6,8,9].includes(i),ink=light?tint:'#eed8ab';
-    fill(light?'#d7cba7':tint,7,3,498,52);
-    if(i===4||i===9||i===10){
+    // Distinct street-shop fascia sign styles with designer 3D shadow, outline neon, seal & emblem typography!
+    const bgCols=['#d8ccb0','#723528','#d8c698','#323b42','#2c2019','#1f4d41','#e2dcc4','#1c4936','#1f3444','#5c2620','#3e2d22','#1b2528'];
+    const inkCols=['#243532','#f1dcab','#562b20','#e5b848','#ebca84','#f0e2be','#1e453e','#eed99a','#c8e2e6','#f2ddb2','#ead29e','#dce6da'];
+    const fams=['"SimHei",sans-serif','"Microsoft YaHei",sans-serif','"KaiTi","SimSun",serif','"Arial Black","SimHei",sans-serif','"KaiTi","STKaiti",serif','"Microsoft YaHei",sans-serif','"SimSun",serif','"SimHei",sans-serif','"Georgia","SimSun",serif','"SimSun","KaiTi",serif','"FangSong","SimSun",serif','"Microsoft YaHei","SimHei",sans-serif'];
+    const ink=inkCols[i];
+    const bold3D=(txt,cx,cy,maxW,sz,col,shade,fam)=>{
+     let f=sz;p.font='900 '+f+'px '+fam;
+     const w0=p.measureText(txt).width;if(w0>maxW)f=Math.max(10,Math.floor(f*maxW/w0));
+     p.font='900 '+f+'px '+fam;p.textAlign='center';p.textBaseline='middle';
+     p.fillStyle=shade;for(let d=3;d>=1;d--)p.fillText(txt,cx+d,cy+d);
+     p.fillStyle=col;p.fillText(txt,cx,cy);
+    };
+    fill(bgCols[i],7,3,498,52);
+    if(i===4||i===9){
+      // Carved lacquered timber plaque with circular medallions + red chop seal (江南面馆 / 南方书店)
+      for(let y0=5;y0<54;y0+=7)fill('rgba(0,0,0,.14)',7,y0,498,2);
+      p.strokeStyle=ink;p.lineWidth=2;p.strokeRect(13,7,486,44);
       for(let j=0;j<4;j++){
-        fill(i===9?'#86382b':'#d7ba82',135+61*j,7,48,44);
-        label(cn[j],159+61*j,29,39,35,i===9?'#edd3a1':'#502c20',true)
+        p.fillStyle=i===9?'#8d3729':'#b48a46';p.beginPath();p.arc(158+62*j,29,21,0,pi*2);p.fill();
+        p.strokeStyle=ink;p.lineWidth=1.5;p.stroke();
+        label(cn[j],158+62*j,30,36,30,i===9?'#f2ddb0':'#261912',true,fams[i]);
       }
-      label(i===4?'手 擀':i===9?'文 学':'机械表',64,29,93,19,ink)
-      label(i===4?'老 汤':i===9?'艺 术':'石英表',442,29,93,19,ink)
-    }else if(i===5||i===7||i===6){
-      for(let j of [7,363])for(let n=0;n<3;n++)fill([ink,i===5?'#ce7534':'#92886d',ink][n],j,11+n*13,142,8)
-      label(cn,256,29,192,37,ink,true)
-      if(i===6){fill('#d7cba7',40,4,55,49);fill('#a33c2c',61,10,12,38);fill('#a33c2c',48,23,38,12)}
+      fill('#983226',48,13,28,32);label(i===4?'汤':'书',62,29,24,20,'#f2ddb0',true,fams[i]);
+      label(i===4?'老 汤 手 擀':'文 史 旧 书',438,29,112,17,ink,true,fams[i]);
+    }else if(i===10){
+      // Watchmaker brushed-brass signboard with detailed clock-dial emblem & Roman ticks
+      for(let y0=5;y0<54;y0+=4)fill('rgba(255,244,210,.05)',7,y0,498,1);
+      p.strokeStyle='#caa158';p.lineWidth=3;p.strokeRect(12,6,488,46);
+      p.strokeStyle='#caa158';p.lineWidth=2;p.beginPath();p.arc(58,29,19,0,pi*2);p.stroke();
+      line('#caa158',2,58,29,58,15);line('#caa158',2,58,29,70,29);
+      bold3D(cn.split('').join(' '),236,29,240,34,ink,'rgba(14,10,6,.68)',fams[i]);
+      label('SWISS · 机械石英',428,29,124,15,'#d4b67c',true,'"Georgia",serif');
+    }else if(i===5||i===6||i===7){
+      // Pharmacy / Postal / Convenience store with Art-Deco bands & authentic emblems
+      for(let j of [10,366])for(let n=0;n<3;n++)fill([ink,i===5?'#d07a32':'#89997c',ink][n],j,11+n*13,134,6);
+      if(i===6){fill('#e6dfc8',36,6,48,46);fill('#a83526',54,11,12,36);fill('#a83526',42,23,36,12);}
+      if(i===7){fill('#d6b458',12,48,488,5);}
+      bold3D(cn,256,28,210,35,ink,'rgba(10,16,14,.55)',fams[i]);
+    }else if(i===3||i===1){
+      // Industrial corrugated hardware / electrical shop with 3D block shadow & bolted metal badge
+      for(let bx=14;bx<500;bx+=24)fill('rgba(0,0,0,.15)',bx,4,4,50);
+      fill('#c5882c',14,8,86,42);label(i===3?'五金':'电器',57,29,76,25,'#1f2321',true,fams[i]);
+      bold3D(cn,248,28,236,35,ink,'rgba(10,12,12,.68)',fams[i]);label(en,432,29,122,13,'#d4c4a2');
+    }else if(i===11){
+      // Huaguang Photo Studio — retro double-outline neon film typography & shutter aperture emblem!
+      p.strokeStyle='#72a29d';p.lineWidth=2.5;p.strokeRect(14,7,484,44);
+      p.strokeStyle='#d4b882';p.lineWidth=2.5;p.strokeRect(24,12,52,34);
+      p.beginPath();p.arc(50,29,12,0,pi*2);p.stroke();fill('#c85234',64,16,7,5);
+      p.font='900 32px '+fams[i];p.textAlign='center';p.textBaseline='middle';
+      p.lineWidth=4;p.strokeStyle='#e8cfa0';p.strokeText(cn.split('').join(' '),232,29);
+      p.fillStyle='#243336';p.fillText(cn.split('').join(' '),232,29);
+      label(en,428,29,128,14,'#d2c6a6',true,'"Georgia",serif');
     }else{
-      if(i===0)for(let [n,color] of ['#227982','#b55952','#c89923','#27292a'].entries())fill(color,22+n*16,11,14,35)
-      else if(i===3)for(let n=0;n<6;n++){p.save();p.translate(16+12*n,48);p.rotate(.36);fill('#443f35',0,-39,7,39);p.restore()}
-      else if(i===1||i===2)label(i===1?'BC':'晨',57,27,64,39,'#ead3a3')
-      else{for(let a of i===8?[38,76]:[57]){p.beginPath();p.arc(a,29,17,0,Math.PI*2);p.lineWidth=5;p.strokeStyle=ink;p.stroke()}
-      fill(ink,54,24,7,8)}
-      label(cn.split('').join(' '),207,28,214,36,ink,true);label(en,407,28,158,15,ink)
+      // Print / Grocery / Optical with bespoke icons & 3D graphic typography
+      if(i===0)for(let [n,color] of ['#1e7c84','#b85048','#d29c24','#232728'].entries())fill(color,22+n*16,11,13,35);
+      else if(i===2){fill('#9e3a28',18,8,64,42);label('晨光',50,29,54,24,'#f4dfb2',true,fams[i]);}
+      else if(i===8){for(let a of [38,76]){p.beginPath();p.arc(a,29,15,0,pi*2);p.lineWidth=4;p.strokeStyle=ink;p.stroke();}line(ink,4,53,29,61,29);}
+      bold3D(cn.split('').join(' '),226,28,226,34,ink,'rgba(12,16,16,.48)',fams[i]);label(en,424,29,138,14,ink);
     }
     for(let j=0;j<18;j++){const a=R()*512;fill('#10191238',a,2,1,49);fill('#39392695',a,range(7,45),range(3,29),range(1,5));}
     fade(0,0,512,16,'#111411d9','#10120f00');fade(0,56,512,39,'#101612e6','#15191400');
@@ -183,10 +230,11 @@ export function buildTowers(ctx) {
     crack(range(0,512),0,range(-1.2,1.2),13);
     p.restore();
   });
-  fill('#dfd9c8',0,2816,2048,256);
+  fill('#c8c2b2',0,2816,2048,256);
   clip(0,2816,1024,256);
-  for(let j=0;j<60;j++) {crack(R()*1024,2816+R()*256,range(-2,2),8);lichen(R()*1024,2816+R()*256,16,24);}
-  streaks(0,2816,1024,235,150);p.restore();
+  // Keep concrete strip fine-grained (no oversized low-res blotches that turn blocky on 10m+ walls/ceilings!)
+  for(let j=0;j<1800;j++)fill(j%2?'rgba(32,30,24,.06)':'rgba(244,240,228,.05)',R()*1024,2816+R()*256,2+R()*6,2+R()*8);
+  p.restore();
   // Service yards replace some of the glass shopping frontage. Doors are inset below a rain hood.
   const paintSeed=seed;
   clip(512,2816,512,256);p.translate(512,2816);
@@ -240,15 +288,20 @@ export function buildTowers(ctx) {
     streaks(0,0,160,128,45);p.restore();
   });
   const blades=['远 东 百 货','金 江 宾 馆','城 南 旅 店','青 桐 商 场','东 海 影 城','花 园 酒 店','华 光 眼 镜','云 山 招 待 所'];
+  const bladeFams=['"SimSun",serif','"KaiTi",serif','"SimHei",sans-serif','"Microsoft YaHei",sans-serif','"SimHei",sans-serif','"KaiTi",serif','"SimSun",serif','"FangSong",serif'];
   for(let i=0;i<8;i++){
     const x=1024+128*i,y=2816,a=blades[i].split(' ');
-    clip(x,y,128,256);pick([0,1,2,3]);fill(['#793127','#ac8c54','#25424d','#30625d','#843427','#e4cba2','#b4c6bf','#333439'][i],x,y,128,256);
-    for(let s of [x+6,x+118])fill(i%2?'#e4be84':'#172120',s,y,4,256)
-    if(i===4||i===7)for(let u of [x+14,x+114])for(let n=0;n<19;n++)fill('#ebbd73',u,y+n*14,5,5)
-    if(i===0||i===2||i===5)for(let n=0;n<a.length;n++)fill(i===5?'#733531':'#15191385',x+16,y+16+n*224/a.length,96,224/a.length-3)
+    clip(x,y,128,256);pick([0,1,2,3]);fill(['#792e24','#b39154','#1f3e4a','#295b54','#862d24','#dfd0ac','#9cb8b3','#2b3036'][i],x,y,128,256);
+    for(let s of [x+6,x+118])fill(i%2?'#e6c082':'#172120',s,y,4,256)
+    if(i===4||i===7)for(let u of [x+14,x+114])for(let n=0;n<19;n++)fill(n%4===1?'#3b352c':'#ebbd73',u,y+n*14,5,5) // some dead marquee bulbs
+    if(i===0||i===2||i===5)for(let n=0;n<a.length;n++){
+      p.fillStyle=i===5?'#7a312c':'#15191385';
+      if(i===5){p.beginPath();p.arc(x+64,y+16+(n+.5)*224/a.length,24,0,pi*2);p.fill()}
+      else fill(p.fillStyle,x+16,y+16+n*224/a.length,96,224/a.length-4);
+    }
     for(let j=0;j<a.length;j++){
-      p.save();p.translate(x+64,y+16+(j+.5)*224/a.length);p.scale(1.63,1);
-      label(a[j],0,0,62,185/a.length,i===6||i===1?'#292f34':'#eed6a6',true);p.restore();
+      p.save();p.translate(x+64,y+16+(j+.5)*224/a.length);p.scale(1.48,1);
+      label(a[j],0,0,66,180/a.length,i===6||i===1?'#232a2e':'#f2dbb0',true,bladeFams[i]);p.restore();
     }
     streaks(x,y,128,230,25);lichen(x+65,y+245,51,189);p.restore();
   }
@@ -328,7 +381,8 @@ export function buildTowers(ctx) {
     for(let x=0;x<W;x+=sz)for(let y=0;y<H;y+=sz)p.drawImage(grain,x,y,sz,sz);
   }
   p.restore();
-  const atlas=new T.CanvasTexture(paint);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=8;
+  const atlas=new T.CanvasTexture(paint);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=16;
+  const atlasNorm=makeNormalMap(paint,1.7,1024);
   // The deep wall carpet remains visible between the draping, three-dimensional runners.
   // Its RGB channels contain tiny ivy leaves, its alpha channel carries four-octave mask noise.
   function climbingCarpet(){
@@ -355,7 +409,7 @@ export function buildTowers(ctx) {
     const texels=ctx.getImageData(0,0,512,512).data;
     for(let i=3;i<texels.length;i+=4)texels[i]=Math.round(R()*255);
     const tex=new T.DataTexture(new Uint8Array(texels.buffer),512,512);
-    tex.anisotropy=8;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
+    tex.anisotropy=16;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
     tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.needsUpdate=true;
     seed=saved;return tex;
   }
@@ -366,12 +420,23 @@ export function buildTowers(ctx) {
     else if(ctx.hour===1)reflectedSky.value.set(.72,.39,.2);
     else reflectedSky.value.set(.73,.88,.92);
   });
-  const material=new T.MeshLambertMaterial({map:atlas,vertexColors:true});
+  const pbrWall={value:ctx.noise},pbrWallN={value:ctx.noise},pbrWallR={value:ctx.noise},hasPbrWall={value:0};
+  if(ctx.assets)ctx.assets.loadPBR('weathered_concrete',tex=>{
+    if(tex.mapTinted){pbrWall.value=tex.mapTinted;hasPbrWall.value=1;}
+    if(tex.normalMap)pbrWallN.value=tex.normalMap;
+    if(tex.roughnessMap)pbrWallR.value=tex.roughnessMap;
+  });
+  const material=new T.MeshStandardMaterial({map:atlas,normalMap:atlasNorm,normalScale:new T.Vector2(.84,.84),vertexColors:true,roughness:.82,metalness:.06,envMapIntensity:1.35});
+  material.customProgramCacheKey=()=>'towersPBR2K';
   material.onBeforeCompile=s=>{
     s.uniforms.grit={value:detail};
     s.uniforms.reflectedSky=reflectedSky;
+    s.uniforms.uPbrWall=pbrWall;
+    s.uniforms.uPbrWallN=pbrWallN;
+    s.uniforms.uPbrWallR=pbrWallR;
+    s.uniforms.uHasPbrWall=hasPbrWall;
     s.vertexShader='varying vec3 vStreet,vWallN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vStreet=position;vWallN=normal;');
-    s.fragmentShader='varying vec3 vStreet,vWallN; uniform sampler2D grit; uniform vec3 reflectedSky;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    s.fragmentShader='varying vec3 vStreet,vWallN; uniform sampler2D grit; uniform vec3 reflectedSky; uniform sampler2D uPbrWall; uniform sampler2D uPbrWallN; uniform sampler2D uPbrWallR; uniform float uHasPbrWall;\n'+s.fragmentShader.replace('#include <color_fragment>',`
       float glaze=smoothstep(.004,.032,diffuseColor.b-diffuseColor.r);
       #include <color_fragment>
       vec3 planeN=abs(normalize(vWallN));
@@ -390,12 +455,30 @@ export function buildTowers(ctx) {
       float runoff=smoothstep(-.075,.031,moss)*.22+smoothstep(.007,.115,.3*stain+.5*weather)*.36;
       float drip=texture2D(grit,uvStreet*vec2(.024,.00068)).a;
       float seam=smoothstep(.54,.80,drip+.27*stain)*(.24+.26*weather)*(1.-planeN.y);
+      if(uHasPbrWall>.5&&length(vViewPosition)<96.){
+       vec3 wall2k=texture2D(uPbrWall,uvStreet*.34).rgb;
+       float pbrNear=smoothstep(96.,18.,length(vViewPosition));
+       diffuseColor.rgb*=mix(vec3(1.),wall2k*1.16,(1.-glaze)*.84*pbrNear);
+      }
       diffuseColor.rgb*=bayTone*(1.21+.45*speck+.38*weather+.25*stain-runoff);
       diffuseColor.rgb=mix(diffuseColor.rgb,leaves.rgb*leaves.rgb*(.62+1.79*moss+.37*weather),ivy);
       diffuseColor.rgb*=(1.-.28*damp)*(1.-seam*vec3(.75,.95,1.07));
       diffuseColor.rgb*=1.+.42*(1.-smoothstep(2.,5.,vStreet.y));
       glaze*=(1.-ivy)*(1.-damp)*(.75+.45*fract(bayHash*9.7));
-    `).replace('#include <envmap_fragment>',`
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      float w2r=uHasPbrWall>.5?texture2D(uPbrWallR,uvStreet*.34).g:.78;
+      roughnessFactor=clamp(mix(roughnessFactor*(.72+.48*w2r)+ivy*.16-damp*.30-seam*.16,.14,glaze),.12,.97);
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      #ifdef USE_NORMALMAP_TANGENTSPACE
+      if(uHasPbrWall>.5&&length(vViewPosition)<64.){
+       vec3 w2n=texture2D(uPbrWallN,uvStreet*.34).xyz*2.-1.;
+       w2n.xy*=.86*(1.-glaze*.92)*smoothstep(64.,10.,length(vViewPosition));
+       normal=normalize(normal+tbn*vec3(w2n.xy,0.));
+      }
+      #endif
+    `).replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vStreet-cameraPosition);
       float fres=1.-abs(dot(normal,normalize(vViewPosition)));
       vec3 mirrorRay=reflect(eye,normalize(vWallN));
@@ -405,7 +488,7 @@ export function buildTowers(ctx) {
       float mullions=smoothstep(.66,.88,fract(24.*mirrorRay.y));
       float reflected=mix(.19+.11*mullions,.86+.18*stain,horizon);
       outgoingLight+=glaze*(.065+.18*fres*fres+.112*max(0.,eye.y))*reflectedSky*reflected;
-      #include <envmap_fragment>
+      #include <opaque_fragment>
     `);
   };
   // Local batches have their own bounds so shadow and view frusta cull entire blocks.
@@ -1035,17 +1118,16 @@ export function buildTowers(ctx) {
       r.beam(-.42,1.092,.36,.63,.057,.23,0x958c76);
       for(let k=0;k<6;k++)local(r,.51+range(-.16,.16),.1,range(-.4,.4)).beam(0,1.074+.014*k,0,.37,.014,.29,0xb99f79);
     };
-    // Hand-painted sign kept intact over a blown-out shopfront.
+    // Hand-painted sign cleanly seated below porch() fascia beam (y=4.08..4.50) — zero top clipping!
     const u=id===9?6:4,sz=7.21,edge=F-.39;
-    B(u,3.98,edge,sz+.24,1.04,.39,0x4c3b2e);
-    f.panel(u,3.52,edge+.205,sz,.93,[id%4*512+7,2051+Math.floor(id/4)*256,498,52],0xffedcd);
-    B(u,4.48,edge+.26,sz+.46,.16,1.04,truss);
-    B(u+1.94,3.39,edge+.34,sz*.48,.18,1.24,steel,-.54);
+    B(u,3.56,edge,sz+.24,.92,.39,0x4c3b2e);
+    f.panel(u,3.14,edge+.218,sz,.84,[id%4*512+7,2051+Math.floor(id/4)*256,498,52],0xffedcd);
+    B(u,4.04,edge+.24,sz+.36,.07,.58,truss);
     for(let i of [-1,1]){
       const x=u+i*sz*.48;
-      solid(f,x,1.9,edge,.17,3.48,.21,steel);
+      solid(f,x,1.65,edge,.17,3.04,.21,steel);
       B(x+.13*i,.61,edge,.42,.71,.31,0x7d7462);
-      tie(f,[x,4.39,edge],[x,3.34,edge+.87],.048,truss);
+      tie(f,[x,4.02,edge],[x,3.16,edge+.52],.042,truss);
     }
     trailing(f,u+3.09,4.57,edge+.87,2.56,1.43);
     // Keep a route between the western/southern shop entrance and side exit.

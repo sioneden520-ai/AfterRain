@@ -43,6 +43,6 @@ export function aggregate(T){
  out[i*4+1]=128+dx*139;out[i*4+2]=128+dy*139
  }
  let tex=new T.DataTexture(new Uint8Array(out.buffer),N,N);tex.wrapS=tex.wrapT=T.RepeatWrapping;
- tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.anisotropy=8;tex.needsUpdate=true;
+ tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.anisotropy=16;tex.needsUpdate=true;
  return tex
 }

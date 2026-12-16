@@ -60,11 +60,8 @@ export function daywell(ctx,{B,K,R,obj,tag,note,lit,warm,tile,base,rock,iron,woo
     B(x,H+4.32,z,.61,.22,9.38,iron);B(x,H+4.16,z,.47,.108,8.94,amber)
     for(let k=-3;k<=3;k++){
      const v=z+k*1.17
-     R(x,H+.93,v,x,H+1.41,v,.33,red,9,.46)
-     for(let q=0;q<6;q++){
-      let a=q*pi/3
-      R(x,H+1.39,v,x+.69*Math.cos(a),H+1.62+r()*.71,v+.64*Math.sin(a),.18,moss,5,.013)
-     }
+     ctx.pot(x,H+.93,v,.44,.48,red)
+     if(ctx.wild&&k%2===0)ctx.wild.bush(x,v,.64,H+1.32-altitude(v,x))
     }
    }
   }

@@ -1,8 +1,52 @@
+import {displayBay} from './displayBay.js'
 import {seed,paper,texture} from './core.js'
+import {altitude} from './relief.js'
 export function civic(P){
  const {ctx,B,C,W,K,R,tag,obj,note,cover,solid,pi,ivory,grey,deep,metal,red,gold,teal,wood,pane,green}=P
  const r=seed(12931),H=125.13,{T,scene,mat}=ctx
  const basalt=mat(0x505751,'concrete'),bronze=mat(0x946235,'rust'),clay=mat(0x8c624b,'concrete'),maple=mat(0x916a3d,'moss'),lampGlobe=new T.MeshBasicMaterial({color:0xf3dfb0})
+ const soilMat=ctx.pbr('velvet_moss',0x463d2d,{roughness:.96,metalness:0,normalScale:.95})
+ const urnStoneMat=ctx.pbr('ashlar_stone',0xc6bca8,{roughness:.84,metalness:.03,normalScale:1.05})
+ // Real 24-segment hollow carved classical stone urn basin (LatheGeometry) + organic domed soil mound!
+ const urnBowlGeo=(()=>{
+  const pts=[[.001,.56],[.38,.56],[.36,.64],[.24,.74],[.22,.88],[.34,1.02],[.56,1.26],[.62,1.38],[.64,1.46],[.55,1.48],[.49,1.42],[.46,1.22],[.30,1.16],[.001,1.14]].map(([rx,ry])=>new T.Vector2(rx,ry))
+  const g=new T.LatheGeometry(pts,24);g.computeVertexNormals();return g
+ })()
+ const urnSoilGeo=(()=>{
+  const g=new T.SphereGeometry(.46,16,8,0,pi*2,0,pi*.52)
+  g.scale(1,.36,1);g.translate(0,1.22,0);g.computeVertexNormals();return g
+ })()
+ // Subdivided rectangular soil terrain mesh with planar UVs tapering smoothly to 0 at all 4 stone curb walls (zero spherical UV stretching or circular rim!).
+ const moundGeo=(()=>{
+  const g=new T.PlaneGeometry(1,1,12,12);g.rotateX(-pi/2)
+  const p=g.attributes.position,uv=g.attributes.uv
+  for(let i=0;i<p.count;i++){
+   const px=p.getX(i),pz=p.getZ(i),u=px+.5,v=pz+.5
+   const bell=Math.sin(u*pi)*Math.sin(v*pi)
+   const und=.14+.035*Math.sin(px*9.4+pz*7.8)+.02*Math.cos(px*14.1-pz*11.3)
+   p.setY(i,bell*und)
+   uv.setXY(i,u*2.4,v*2.4)
+  }
+  g.computeVertexNormals();return g
+ })()
+ const urnPos=[],moundPos=[]
+ // Hollow 4-wall stone planter curb enclosing a rectangular sculpted soil bed + wild grass/ferns.
+ function planterBed(x,z,w,d,hgt=.48){
+  const t=.34
+  for(const s of [-1,1]){
+   C(x,hgt*.5,z+s*(d*.5-t*.5),w,hgt,t,grey,0,0,0,.04)
+   C(x+s*(w*.5-t*.5),hgt*.5,z,t,hgt,d-t*2,grey,0,0,0,.04)
+  }
+  moundPos.push([x,H+hgt-.11,z,w-t*1.92,1,d-t*1.92])
+  solid(x,0,z,w,hgt,d)
+  if(ctx.wild){
+   const nx=Math.max(1,Math.round(w/3.2)),nz=Math.max(1,Math.round(d/3.2))
+   for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){
+    const gx=x+((ix+.5)/nx-.5)*(w-1.2),gz=z+((iz+.5)/nz-.5)*(d-1.2)
+    ctx.wild.grass(gx,gz,.85,H+hgt-.04-altitude(gz,gx))
+   }
+  }
+ }
  function column(x,z,h,w,m=ivory,y=0){
   R(x,y,z,x,h+y,z,w,m,12);solid(x,y,z,w*1.94,h,1.94*w)
   C(x,y+.22,z,w*2.32,.44,w*2.32,basalt,0,0,0,Math.min(.09,w*.12))
@@ -29,10 +73,8 @@ export function civic(P){
  }
  function urn(x,z){
   C(x,.28,z,1.18,.56,1.18,ivory,0,0,0,.05);solid(x,0,z,1.18,1.35,1.18)
-  R(x,.56,z,x,.88,z,.38,basalt,12,.24)
-  R(x,.86,z,x,1.38,z,.28,clay,12,.56)
-  R(x,1.34,z,x,1.46,z,.60,ivory,12,.56)
-  R(x,1.38,z,x,1.88,z,.46,green,8,.18)
+  urnPos.push([x,H,z])
+  if(ctx.wild)ctx.wild.bush(x,z,.62,H+1.26-altitude(z,x))
  }
  function cafeSet(x,z,a=0){
   // Wrought-iron terrace table and two weathered bistro chairs.
@@ -153,18 +195,22 @@ export function civic(P){
   const U=(a,b)=>side?x+a:x+b,V=(a,b)=>side?z+b:z+a
   const a=Math.max(w,d),b=Math.min(w,d)
   const part=(u,h,v,W,H,D,m)=>B(U(u,v),h,V(u,v),side?W:D,H,side?D:W,m)
-  K(x,0,z,w-9.6,6.67,d-9.6,m)
+  const run=a-9.6,face=b/2-4.8,depth=Math.min(3.43,face-.46)
+  const count=Math.floor(run/7.6),pitch=run/count,opening=Math.min(5.85,pitch-1.11)
+  const palette={wall:m,stone:basalt,wood,trim:bronze,dark:metal,glass:mat(0x688886,'pane'),colors:[wood,teal,ivory,clay,grey,gold,deep]}
+  solid(x,0,z,w-9.6,6.67,d-9.6)
+  part(0,3.05,0,run,6.1,2*(face-depth),deep)
   for(let s of [-1,1]){
-   const count=Math.floor(a/7.6)
+   for(let j=0;j<=count;j++){
+    const edge=j===0||j===count
+    const width=(pitch-opening)*(edge?.5:1)
+    part((j-count/2)*pitch+(edge?(j?-1:1)*width/2:0),3.043,s*(face-depth/2),width,6.086,depth,m)
+   }
    for(let j=0;j<count;j++){
-    let u=(j+.5-count/2)*(a-3)/count
+    const u=(j+.5-count/2)*pitch
     column(U(u,s*(b/2-1.6)),V(u,s*(b/2-1.6)),6.54,.48,t)
-    part(u,.32,s*(b/2-4.78),6.12,.64,.42,basalt)
-    part(u,3.16,s*(b/2-4.81),5.87,4.78,.29,pane)
-    // Crisp bronze window transoms, twin mullions (separated in depth to avoid z-fighting) and weathered arcade lantern.
-    part(u,4.28,s*(b/2-4.61),5.94,.16,.25,bronze)
-    part(u,1.26,s*(b/2-4.63),5.94,.12,.23,metal)
-    for(let mu of [-1.92,0,1.92])part(u+mu,3.16,s*(b/2-4.63),.13,4.88,.20,mu===0?gold:bronze)
+    const inset=(du,h,v,W,Y,D,M)=>part(u+du,h,s*(face-v),W,Y,D,M)
+    displayBay(inset,opening,6.1,depth,k*31+j*7+(s+1),palette)
     if(j%2===0){
      const lx=U(u,s*(b/2-2.08)),lz=V(u,s*(b/2-2.08))
      R(lx,3.8,lz,lx,4.16,lz,.11,lampGlobe,8)
@@ -177,12 +223,15 @@ export function civic(P){
   cover(x,z,w,d,y)
   for(let j=0;j<n;j++){
    const f=6.91+j*4.57,l=k%2?Math.floor(j/3)*1.57:0,W=a-l*2,D=b-l
-   part(0,f+2.25,0,W,4.51,D,m)
+   part(0,f+2.25,0,W-.82,4.51,D-.82,m)
+   part(0,f+.315,0,W,.65,D,m)
+   part(0,f+4.086,0,W,.65,D,m)
+   for(let i of [-1,1])for(let t of [-1,1])part(i*(W/2-.40),f+2.2,t*(D/2-.89),.81,3.14,1.79,m)
    for(let s of [-1,1]){
-    part(0,f+2.2,s*D*.5,W-1.61,3.14,.28,pane)
+    part(0,f+2.2,s*(D*.5-.215),W-1.61,3.14,.046,pane)
     part(0,f+.66,s*(D*.5+.14),W-1.45,.16,.38,t)
     part(0,f+2.85,s*(D*.5+.12),W-1.55,.11,.26,metal)
-    part(s*W*.5,f+2.15,0,.33,2.91,D-3.57,pane)
+    part(s*(W*.5-.215),f+2.2,0,.046,3.14,D-3.57,pane)
     part(s*(W*.5+.12),f+2.8,0,.28,.11,D-3.4,metal)
     for(let i=-2;i<=2;i++)part(W*i*.18,f+2.16,s*(D*.5+.26),.45,4.34,.73,t)
     if(j%3===k%3){
@@ -206,24 +255,17 @@ export function civic(P){
  [104,-272,28,89,6],[285,-282,43,78,4],[283,-164,36,43,7],[102,-184,24,48,3],
  [-285,119,37,66,8],[-163,109,32,63,4],[204,117,31,57,9],[285,116,43,63,5],
  [-293,310,18,63,3],[-87,306,35,70,6],[173,305,38,71,7],
- [379,-316,30,91,5],[380,-139,33,66,4],[380,128,29,92,7],[-380,-272,28,110,4],[-381,-126,28,52,6],[-380,98,31,91,4],[-380,290,31,83,4]
+ [379,-316,30,91,5],[380,-139,33,66,4],[380,128,29,92,7],[-380,-272,28,110,4],[-381,-126,28,52,6],[-380,98,31,91,4],[-380,290,31,83,4],
+ // Infill Upper Capital civic annexes & promenade galleries (strictly clear of x=±336, x=56, z=±392 & z=224 Upper Ring decks!)
+ [18,-268,32,54,6],[144,-246,28,52,5],[296,-336,30,42,5],[296,-104,28,46,5],[296,-32,28,50,6],
+ [-296,-24,28,52,5],[-296,46,28,50,5],[-296,252,28,26,5],[296,252,28,26,5],[306,312,20,46,5],
+ [-176,362,50,22,4],[76,362,50,22,5],[248,362,42,22,4],[-58,-364,48,22,5],[108,-364,44,22,4]
  ]
  lots.forEach((v,i)=>block(...v,i))
- // Stone avenue. A paired allée with sculpted crowns, crossing gaps and civic pools.
- function tree(x,z,size,k){
-  K(x,0,z,4.86,.48,4.86,grey);B(x,.49,z,4.3,.12,4.3,green)
-  const t=size*.63
-  R(x,.5,z,x+.42,t,z,.49,wood,8,.21)
-  solid(x,0,z,.86,t,.86)
-  for(let i=0;i<10;i++){
-   let a=i*2.4,v=z+Math.sin(a)*size*.31,u=x+Math.cos(a)*size*.31,b=t+r()*size*.34
-   R(x+.27,t*.62,z,u,b,v,.23,wood,6,.053)
-   if(k%9===1)continue
-   for(let j=0;j<4;j++){
-    const dx=u+r()*2-1,dz=v+r()*2-1
-    R(dx,b-.73,dz,dx+.4,b+.73+r()*1.23,dz,size*.126,j%3?green:maple,5,.31)
-   }
-  }
+ // Stone avenue. A paired allée with real hollow stone curbs, organic soil mounds & wind-swaying leafy trees.
+ function tree(x,z,size,k,withPlanter=true){
+  if(withPlanter)planterBed(x,z,4.86,4.86,.48)
+  if(ctx.wild)ctx.wild.tree(x,z,size*1.12,H+.38-altitude(z,x))
  }
  for(let s of [-1,1]){
   for(let j=-13;j<=13;j++){
@@ -271,8 +313,8 @@ export function civic(P){
  // 1. Civic Hall flanking wayfinding poles, ceremonial urns & raised planters (keeps x=-79 aisle & z=-166 clear).
  for(let s of [-1,1]){
   const fx=-79+s*33,fz=-184
-  K(fx,0,fz,12,.52,6.4,grey);B(fx,.55,fz,11.2,.12,5.6,green)
-  for(let dx of [-3.6,3.6])tree(fx+dx,fz,8.2,dx>0?3:5)
+  planterBed(fx,fz,12,6.4,.52)
+  for(let dx of [-3.6,3.6])tree(fx+dx,fz,8.2,dx>0?3:5,false)
   C(fx,.34,fz+4.4,3.4,.68,3.4,ivory,0,0,0,.06);solid(fx,0,fz+4.4,3.4,1.1,3.4)
   R(fx,.68,fz+4.4,fx,15.5,fz+4.4,.16,bronze,10,.07)
   R(fx,15.4,fz+4.4,fx,15.9,fz+4.4,.22,gold,10,.05)
@@ -347,8 +389,8 @@ export function civic(P){
   R(sx-1.7,3.1,sz-1.2,sx+1.8,6.1,sz+1.2,.06,gold,8)
   ctx.wild.vine(sx+1.8,H+4.6,sz,3.8,1.1,0)
   for(let dx of [-1,1])for(let dz of [-1,1]){
-   K(sx+dx*8.5,0,sz+dz*6.8,4.2,.72,2.2,grey);B(sx+dx*8.5,.76,sz+dz*6.8,3.7,.28,1.7,green)
-   tree(sx+dx*9.8,sz+dz*7.8,7.4,(dx+2)*(dz+3))
+   planterBed(sx+dx*8.5,sz+dz*6.8,4.6,2.8,.62)
+   tree(sx+dx*8.5,sz+dz*6.8,7.4,(dx+2)*(dz+3),false)
   }
   streetLamp(sx-10.8,sz,pi/2);streetLamp(sx+10.8,sz,pi/2)
  }
@@ -371,6 +413,57 @@ export function civic(P){
    urn(188,z+7)
   }
  }
+ // 6. South Water Court (南苑水庭, x=-34, z=296): Sunken reflection basin, footbridge, stone planters, café terrace & weeping groves.
+ {
+  const sx=-34,sz=296
+  K(sx,0,sz,14.4,.52,22.4,ivory);ctx.addPool(sx,H+.48,sz,12.6,20.6)
+  for(const s of [-1,1]){
+   C(sx,.58,sz+s*10.9,14.6,.22,.62,ivory,0,0,0,.05)
+   C(sx+s*6.9,.58,sz,.62,.22,21.2,ivory,0,0,0,.05)
+   // Planter islands & overhanging trees flanking the water court
+   planterBed(sx+s*11.6,sz-6.8,5.4,5.4,.52);tree(sx+s*11.6,sz-6.8,9.2,s>0?4:7,false)
+   planterBed(sx+s*11.6,sz+6.8,5.4,5.4,.52);tree(sx+s*11.6,sz+6.8,8.6,s>0?9:2,false)
+   cafeSet(sx+s*11.6,sz,s>0?pi/2:-pi/2)
+   streetLamp(sx+s*9.4,sz-13.2,0);streetLamp(sx+s*9.4,sz+13.2,0)
+   urn(sx+s*7.4,sz-12.2);urn(sx+s*7.4,sz+12.2)
+  }
+  // Arched wooden/stone footbridge crossing the center of the reflecting pool
+  K(sx,.52,sz,14.8,.22,3.1,wood)
+  for(const dz of [-1.42,1.42]){
+   C(sx,1.38,sz+dz,14.6,.10,.12,bronze,0,0,0,.02)
+   for(let bx=-6;bx<=6;bx+=2)R(sx+bx,.72,sz+dz,sx+bx,1.36,sz+dz,.042,metal,6)
+  }
+ }
+ // 7. Upper Capital Pocket Gardens, Overgrown Pergolas & Boulevard Trees across former bare expanses (clear of Upper Ring decks!).
+ const pocketGardens=[
+  [-296,362,16,12],[-112,362,16,12],[-26,362,16,12],[158,362,16,12],[300,362,14,12],
+  [162,254,16,12],[226,254,16,12],[-22,252,16,12],[38,-336,14,12],[298,-260,16,12],
+  [-158,-28,14,16],[-158,36,14,16],[202,-64,14,16],[202,42,14,16],[-296,-106,16,16]
+ ]
+ for(let i=0;i<pocketGardens.length;i++){
+  const [gx,gz,gw,gd]=pocketGardens[i]
+  if(Math.abs(Math.abs(gx)-336)<22||Math.abs(Math.abs(gz)-392)<22||Math.abs(gz-224)<20)continue
+  if(ctx.upperPads.some(([l,t,u,v])=>gx+gw*.55>l&&gx-gw*.55<u&&gz+gd*.55>t&&gz-gd*.55<v))continue
+  planterBed(gx,gz,Math.min(7.2,gw*.46),Math.min(5.2,gd*.44),.50)
+  tree(gx-1.1,gz,7.6+r()*3.4,i*3+1,false)
+  tree(gx+1.3,gz,6.8+r()*2.8,i*3+2,false)
+  for(const s of [-1,1]){
+   if(i%2===0){
+    K(gx+s*(gw*.36),0,gz,1.08,.56,4.2,wood);C(gx+s*(gw*.36),.58,gz,1.14,.1,4.28,wood,0,0,0,.03)
+    urn(gx,gz+s*(gd*.38))
+   }else{
+    cafeSet(gx+s*(gw*.34),gz,s>0?pi/2:-pi/2)
+    streetLamp(gx+s*(gw*.42),gz+s*(gd*.34),0)
+   }
+  }
+  if(i%3===0){
+   // Vine-draped cedar pergola frame over the garden seat
+   for(const sx of [-1,1])for(const sz of [-1,1])column(gx+sx*4.2,gz+sz*3.2,4.2,.18,teal)
+   for(const sx of [-1,1])B(gx+sx*4.2,4.35,gz,.26,.28,6.9,teal)
+   for(let k=-2;k<=2;k++)B(gx,4.58,gz+k*1.5,9.0,.18,.20,wood)
+   ctx.wild.vine(gx+4.2,H+4.45,gz,3.6,1.4,pi/2)
+  }
+ }
  // Promenade and broken pergolas looking down through the light wells.
  for(let [a,b] of [[-278,-120],[15,138],[214,288]]){
   for(let z of [264,348]){
@@ -387,5 +480,18 @@ export function civic(P){
  }
  note(13,183,'白石大道','请不要剪树','上都园林局','他们说机队要从这儿过，树冠得再剪掉一半。\n\n我把路中间的石墩搬走了。树一棵也没动。后来谁也没来找我。')
  note(-45,314,'南苑水庭','楼下的星星','住户联名信','晚上请留一盏灯。北窗那一排住户每晚九点都要给下面的小孩打灯语。\n\n上星期他们终于学会了「明天见」。')
+ // Emit batched hollow classical stone urns and sculpted organic soil mounds (2 draw calls total!)
+ const _dm=new T.Object3D()
+ if(urnPos.length){
+  const uBowl=new T.InstancedMesh(urnBowlGeo,urnStoneMat,urnPos.length)
+  const uSoil=new T.InstancedMesh(urnSoilGeo,soilMat,urnPos.length)
+  urnPos.forEach(([x,y,z],i)=>{_dm.position.set(x,y,z);_dm.rotation.set(0,0,0);_dm.scale.set(1,1,1);_dm.updateMatrix();uBowl.setMatrixAt(i,_dm.matrix);uSoil.setMatrixAt(i,_dm.matrix)})
+  for(const m of [uBowl,uSoil]){m.instanceMatrix.needsUpdate=true;m.castShadow=m===uBowl;m.receiveShadow=true;m.userData.absolute=true;m.userData.staticInstances=true;scene.add(m)}
+ }
+ if(moundPos.length){
+  const mm=new T.InstancedMesh(moundGeo,soilMat,moundPos.length)
+  moundPos.forEach(([x,y,z,sx,sy,sz],i)=>{_dm.position.set(x,y,z);_dm.rotation.set(0,0,0);_dm.scale.set(sx,sy,sz);_dm.updateMatrix();mm.setMatrixAt(i,_dm.matrix)})
+  mm.instanceMatrix.needsUpdate=true;mm.receiveShadow=true;mm.userData.absolute=true;mm.userData.staticInstances=true;scene.add(mm)
+ }
 }
 

@@ -80,7 +80,7 @@ export function fractures(ctx){
  tmp.position.set(x,y+.002,z);tmp.rotation.set(0,a,0);tmp.scale.set(w,h,d);tmp.updateMatrix();
  mesh.setMatrixAt(i,tmp.matrix);mesh.setColorAt(i,color.set(c))
  }
- mesh.computeBoundingSphere();mesh.receiveShadow=mesh.castShadow=true;scene.add(mesh);visible.push(mesh)
+ mesh.userData.staticInstances=true;mesh.computeBoundingSphere();mesh.receiveShadow=mesh.castShadow=true;scene.add(mesh);visible.push(mesh)
  }
  ctx.animate((t,dt,camera)=>{for(let m of visible)m.visible=camera.position.distanceToSquared(m.boundingSphere.center)<(m.boundingSphere.radius+100)**2})
 }

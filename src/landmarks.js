@@ -78,11 +78,11 @@ export function landmarks(ctx){
  for(let j=0;j<=12;j++){
  let xx=x-7.86+1.31*j;
  box(xx,y+2.28,z+a*1.41,.2,1.41,.13,trainBody);
- if(j<12&&r()<.65)box(xx+.65,y+2.28,z+a*1.38,1.14,1.21,.06,windowMat);
+ if(j<12&&r()<.65&&j!==2&&j!==9)box(xx+.65,y+2.29,z+a*1.394,1.12,1.17,.014,mat(0x43666c,'pane'));
  if(j===2||j===9){box(xx+.66,y+1.73,z+a*1.49,1.29,2.76,.08,teal);for(let dx of [.34,.98])box(xx+dx,y+2.19,z+a*1.54,.48,1.17,.052,windowMat)}
  if(r()<.47)wild.vine(xx,y+3.57,z+a*1.62,1+r()*3.9,.61+r());
  }
- box(x+a*8.01,y+2.21,z,.12,1.44,2.82,windowMat);
+ box(x+a*8.01,y+2.21,z,.12,1.44,2.82,mat(0x43666c,'pane'));
  box(x+a*8.06,y+1.03,z,.19,1.13,2.89,teal);
  for(let j of [-1,1])box(x+a*8.18,y+1.18,z+j,.06,.24,.43,grey);
  }

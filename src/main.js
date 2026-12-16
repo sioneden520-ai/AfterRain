@@ -8,6 +8,8 @@ import {newspaper} from './press.js'
 import {inquiry} from './inquiry.js'
 import {rings} from './rings.js'
 import {stockroom} from './stock.js'
+import {createPrefabs} from './prefabs.js'
+import {createDecals} from './decals.js'
 import {sunCourts} from './sunCourts.js'
 import {southWorks} from './inhabited.js'
 import {echoes} from './echoes.js'
@@ -56,6 +58,10 @@ import {cinema} from './cinema.js'
 import {clocktower} from './clocktower.js'
 import {shrine} from './shrine.js'
 import {drydock} from './drydock.js'
+import {courtyard} from './courtyard.js'
+import {villa} from './villa.js'
+import {buildSculpt} from './sculpt.js'
+import {buildHighPoly} from './highpoly.js'
 import {wind} from './wind.js'
 import {air} from './air.js'
 
@@ -74,12 +80,15 @@ async function boot(){
  const mobile=matchMedia('(pointer:coarse)').matches,store='linchuan.2353.v1';
  let local=true,loaded;
  try{loaded=JSON.parse(localStorage.getItem(store)||'null')}catch{local=false}
- let conf=Object.assign({hour:0,season:0,weather:0,volume:64,music:23,sense:77,quality:mobile?0:2},loaded?.conf);
+ let conf=Object.assign({hour:0,season:0,weather:0,volume:64,music:23,sense:77,quality:mobile?0:1},loaded?.conf);
  if(![0,1,2].includes(conf.quality))conf.quality=1;
+ for(const [key,max] of [['hour',2],['season',3],['weather',2]]){
+  if(!Number.isInteger(conf[key])||conf[key]<0||conf[key]>max)conf[key]=0;
+ }
  for(let k of Object.keys(conf))if($(k))$(k).value=conf[k];
  gfx.resize(conf.quality);gfx.lighting(conf.hour||0);
  $('progress').style.width='16%';await defer();
- ctx.scraps=[];ctx.stock=stockroom(ctx);ctx.wild=makeWild(ctx);buildTowers(ctx);buildStreet(ctx);
+ ctx.scraps=[];ctx.stock=stockroom(ctx);ctx.prefabs=createPrefabs(ctx);ctx.decals=createDecals(ctx);ctx.wild=makeWild(ctx);buildTowers(ctx);buildStreet(ctx);
  const loading=async (n,title)=>{ctx.finish();$('progress').style.width=n+'%';setText('load',title);await defer()};
  await loading(29,'正在还原旧城的街道与店铺');
  buildPlaces(ctx);landmarks(ctx);grow(ctx);erosions(ctx);traces(ctx);
@@ -88,13 +97,13 @@ async function boot(){
  await loading(51,'正在搭建高炉和东岭风电站');foundry(ctx);wind(ctx);
  await loading(58,'正在还原码头与航站楼');docks(ctx);air(ctx);
  await loading(63,'正在铺设河道与荒野');outskirts(ctx);fractures(ctx);groundcover(ctx);
- storeys(ctx);ctx.finish();const tower=spire(ctx);strata(ctx);aftermath(ctx);highway(ctx);southWorks(ctx);sunCourts(ctx);market(ctx);depot(ctx);cinema(ctx);clocktower(ctx);shrine(ctx);drydock(ctx);const power=lantern(ctx,loaded?.power);counters(ctx);const gallery=exhibits(ctx);
+ storeys(ctx);await loading(66,'正在还原老城区与南岸');const tower=spire(ctx);strata(ctx);aftermath(ctx);highway(ctx);southWorks(ctx);sunCourts(ctx);market(ctx);depot(ctx);cinema(ctx);clocktower(ctx);shrine(ctx);drydock(ctx);courtyard(ctx);villa(ctx);const power=lantern(ctx,loaded?.power);counters(ctx);const gallery=exhibits(ctx);
  let taken=[...new Set((loaded?.taken||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<sites.length))],target=loaded?.target??0;
  if(!sites[target]||taken.includes(target))target=sites.findIndex((s,i)=>!taken.includes(i));
  const markSignal=recorders(ctx),mark=list=>{markSignal(list);sites.forEach((s,i)=>s.collected=list.includes(i))};mark(taken);
  await loading(73,'正在还原雨后的光线');
- ctx.wild.finish();makeGround(ctx);sculpt(ctx);clipWorld(ctx);cover(ctx);boroughs(ctx,sites);const lift=rings(ctx,tower);const mystery=inquiry(ctx,loaded?.mystery);
- northRail(ctx);quays(ctx);ctx.finish();capital(ctx);buildCommunity(ctx);distanceModel(ctx);underground(ctx,loaded?.dawn);const pages=[...ctx.scraps.map(s=>s.entry),...echoes.map((e,i)=>[sites[i].name,...e]),...notes.map(([title,date,by,...body])=>['北院公寓',title,'2026.'+date,by,body.join('\n\n')])]
+ makeGround(ctx);sculpt(ctx);clipWorld(ctx);cover(ctx);await loading(76,'正在铺设上城区');boroughs(ctx,sites);const lift=rings(ctx,tower);const mystery=inquiry(ctx,loaded?.mystery);
+ northRail(ctx);quays(ctx);ctx.finish();capital(ctx);buildCommunity(ctx);await loading(79,'正在布置街道与庭院');buildSculpt(ctx);buildHighPoly(ctx);await loading(82,'正在整理远景');distanceModel(ctx);underground(ctx,loaded?.dawn);ctx.wild.finish();const pages=[...ctx.scraps.map(s=>s.entry),...echoes.map((e,i)=>[sites[i].name,...e]),...notes.map(([title,date,by,...body])=>['北院公寓',title,'2026.'+date,by,body.join('\n\n')])]
  const collected=new Set((loaded?.pages||[]).map(t=>t==='九张反对票'?'九张车票':t).filter(title=>pages.some(e=>e[1]===title)))
  const skies=seasons(ctx,gfx);skies.set(conf.weather,true,conf.season);
  const audio=makeAmbience(ctx),person=walker(ctx,camera,audio),p=person.p;
@@ -186,14 +195,14 @@ async function boot(){
  const ring=p.z< -600&&p.y<30?[p.x<0?'北区 · 西市':'北区 · 东埠','北端升降机回天际长廊　·　东西向白线穿过桥下']:p.z< -130&&p.y< -60?['地下北区 · 采光井',ctx.dawn.hint()]:Math.abs(p.x+336)<29&&Math.abs(p.z+392)<29&&p.y+altitude(p.z,p.x)>124?['云汀公馆',p.y+altitude(p.z,p.x)>130?'二楼 · 会员阅览室':'礼宾处在北侧，西侧楼梯通往阅览室']:p.z< -415&&p.y+altitude(p.z,p.x)>120?[p.z< -750?'天际长廊':p.z< -520?'北线总站':'北线高架','北行登长阶　·　南行返回旧观象台　·　M 查看线路']:lift.info(p);if(!lift.active&&ring){setText('objective',ring[0]);setText('clue',ring[1])}
  if(topCity&&!lift.active&&(precinct||!ring||ring[0]==='上环街')){setText('objective','上都 · '+(precinct?precinct[2]:'上城区'));setText('clue','M 查看城区　·　西庭巨像　／　东庭停战线')}
  if(!lift.active&&p.y> -3&&p.y<14){
-  const landmark=[[-196,252,'青石渡集市','穿行八角雨亭与手艺摊位，亭旁留有手记'],[-364,252,'临江电车棚','红砖水塔下停着四号有轨电车，轨道旁有手记'],[-364,196,'西桥古钟楼','四面钟停在 16:37，可步入回廊与水池石桥'],[-420,420,'南岸露天影院','露天长椅面朝旧银幕，放映室旁留有字条'],[-476,364,'临江水神庙','穿牌坊入正殿与古戏台，西侧石碑留有水势碑记'],[-308,476,'南岸修船坞','搁浅货轮临川货 07 号与龙门吊，控制牌旁留有记录']].find(([x,z])=>Math.hypot(p.x-x,p.z-z)<25);
+  const landmark=[[-308,252,'临江苔石老洋楼','穿苔藓石拱廊赏一楼书房，登石阶步出二楼回纹栏杆江景阳台'],[-196,252,'青石渡集市','穿行八角雨亭与手艺摊位，亭旁留有手记'],[-364,252,'临江电车棚','红砖水塔下停着四号有轨电车，轨道旁有手记'],[-364,196,'西桥古钟楼','四面钟停在 16:37，可步入回廊与水池石桥'],[-420,420,'南岸露天影院','露天长椅面朝旧银幕，放映室旁留有字条'],[-476,364,'临江水神庙','穿牌坊入正殿与古戏台，西侧石碑留有水势碑记'],[-308,476,'南岸修船坞','搁浅货轮临川货 07 号与龙门吊，控制牌旁留有记录']].find(([x,z])=>Math.hypot(p.x-x,p.z-z)<25);
   if(landmark){setText('objective',landmark[2]);setText('clue',landmark[3])}
  }
  if(p.depth>.035){setText('status',district(p)+'　 ·　 '+(p.swim?'游泳':'蹚水')+'　 /　 水深 '+p.depth.toFixed(1)+' m');setText('clue',p.swim?'WASD 游泳　·　Shift 加速　·　靠岸后自动站起':'浅水区　·　越往深处走，阻力越大')}
  if(side){setText('objective',power.title());setText('clue',power.clue())}
  if(usePower)action=power.name(usePower);
  const page=findPage();if(page)action='阅读　'+page[1];
- if(!lift.active&&news.near(p))action='翻阅《临川晚报》'
+ if(!lift.active&&news.near(p))action='翻阅　'+news.title(p)
  const task=ctx.dawn.near(p);if(task)action=task.label
  const trace=mystery.near(p)
  if(trace>=0)action='检查　'+mystery.spots[trace].title
@@ -327,12 +336,15 @@ async function boot(){
  btn('street4',()=>{person.set(53.6,-53.6,27.72,-1.57,-.06);power.state.guide=false;save();resume();tip('四层 · 水街　　向西是住区，两端楼梯通往集水廊',4200)});
  btn('roof',()=>{person.set(81,-68.49,237.13,Math.PI,-.655);power.state.guide=false;save();resume();tip('天衡大厦　·　屋顶观景台　　东侧可乘梯下楼',3600)});
  btn('store',()=>{person.set(15,44.48,.16,1.57,.13);power.state.guide=false;save();resume();tip('照相馆南侧　·　上二楼后沿东侧楼梯继续向上',4800)});
- btn('marketStop',()=>{person.set(-196,274,0,0,.12);power.state.guide=false;save();resume();tip('青石渡集市　·　南北牌坊、八角雨亭与手艺摊位，按 E 阅读亭旁手记',4800)});
- btn('depotStop',()=>{person.set(-362,276,0,-.08,.18);power.state.guide=false;save();resume();tip('临江电车棚　·　27 米八角水塔与四号有轨电车，轨道旁留有手记',4800)});
- btn('clockStop',()=>{person.set(-364,218,0,0,.24);power.state.guide=false;save();resume();tip('西桥古钟楼　·　穿过拱门步入水池石桥与回廊，钟停在 16:37',4800)});
- btn('cinemaStop',()=>{person.set(-420,441,0,0,.12);power.state.guide=false;save();resume();tip('南岸露天影院　·　露天银幕与老放映室，可绕行长椅找字条',4800)});
- btn('shrineStop',()=>{person.set(-453,364,0,-Math.PI*.5,.12);power.state.guide=false;save();resume();tip('临江水神庙　·　穿过东牌坊步入水神正殿与古戏台，西侧石碑可阅读',4800)});
- btn('drydockStop',()=>{person.set(-306,452,0,Math.PI,.15);power.state.guide=false;save();resume();tip('南岸修船坞　·　搁浅的临川货 07 号与 15 米龙门吊，轨道旁留有调度志',4800)});
+ btn('marketStop',()=>{person.set(-196,274,.16,0,.12);power.state.guide=false;save();resume();tip('青石渡集市　·　南北牌坊、八角雨亭与手艺摊位，按 E 阅读亭旁手记',4800)});
+ btn('depotStop',()=>{person.set(-362,276,.16,-.08,.18);power.state.guide=false;save();resume();tip('临江电车棚　·　27 米八角水塔与四号有轨电车，轨道旁留有手记',4800)});
+ btn('clockStop',()=>{person.set(-364,218,.16,0,.24);power.state.guide=false;save();resume();tip('西桥古钟楼　·　穿过拱门步入水池石桥与回廊，钟停在 16:37',4800)});
+ btn('cinemaStop',()=>{person.set(-420,427.2,.16,0,.14);power.state.guide=false;save();resume();tip('南岸露天影院　·　露天银幕与老放映室，可绕行南侧售票处找字条',4800)});
+ btn('shrineStop',()=>{person.set(-453,364,.16,-Math.PI*.5,.12);power.state.guide=false;save();resume();tip('临江水神庙　·　穿过东牌坊步入水神正殿与古戏台，西侧石碑可阅读',4800)});
+ btn('drydockStop',()=>{person.set(-302,454,.16,Math.PI,.14);power.state.guide=false;save();resume();tip('南岸修船坞　·　搁浅的临川货 07 号与 15 米龙门吊，轨道旁留有调度志',4800)});
+ btn('villaStop',()=>{person.set(-308,270,.16,0,.08);power.state.guide=false;save();resume();tip('临江苔石老洋楼　·　步入一楼苔石拱廊与书房，登西侧石梯可出二楼回纹石栏杆江景阳台',5400)});
+ btn('courtyardHome',()=>{person.set(-196,214,.16,0,.06);power.state.guide=false;save();resume();tip('桂花苑老小区　·　步入 1 单元即可走进 101 / 102 与二楼 201 / 202 四户人家',5400)});
+ btn('northHome',()=>{person.set(-252.6,-237,.16,-.08,.06);power.state.guide=false;save();resume();tip('北院公寓　·　走入居民楼可上二楼参观住户客厅卧室，楼下公告栏可按 E 阅读',5400)});
  let backToItem=null
  function remember(entry){if(!collected.has(entry[1])){collected.add(entry[1]);save()}}
  function findPage(){
@@ -387,7 +399,7 @@ async function boot(){
  function interact(){
  if(lift.active)return;const clue=mystery.near(p);if(clue>=0){caseUI.inspect(clue);return}
  const task=ctx.dawn.near(p);if(task){ctx.dawn.use(task,tip);save();updateHUD();return}
- if(news.near(p)){news.open();return}
+ if(news.near(p)){news.open(p);return}
  const slip=nearSlip();if(slip>=0){slipRead(slip);return}
  if(lift.active)return;
  const page=findPage();if(page){returnToMap=false;openPage(page);return}
@@ -541,20 +553,21 @@ async function boot(){
  person.set();draw(.01);$('progress').style.width='100%';await defer();
  if(error)return;
  home();
- let frames=0,frameTime=0,fps=0;
+ let frames=0,frameTime=0,fps=0,smoothDt=1/60;
  function frame(now){
  if(error)return;
  requestAnimationFrame(frame);
  let gap=now-lastDraw;
- let elapsed=Math.min(.062,Math.max(0,(now-lastStamp)/1000));
+ let elapsed=Math.min(.05,Math.max(0,(now-lastStamp)/1000));
  lastStamp=now;
+ smoothDt=elapsed<.04?smoothDt*.35+elapsed*.65:elapsed;
  if(state==='radio')wave();
  if(state==='log')setText('speak',audio.playing()?'停止播放':'试听模拟环境声');
  if(state==='pause'&&resetUntil&&now>resetUntil){setText('reset','清除进度');resetUntil=0}
  if(document.hidden)return;
  if(!qualityChange&&state!=='play'&&(state!=='home'||gap<40))return;
  qualityChange=false;
- draw(state==='play'?elapsed:Math.min(.08,gap/1000));lastDraw=now;
+ draw(state==='play'?smoothDt:Math.min(.08,gap/1000));lastDraw=now;
  if(state==='play'){
  if(now-lastHUD>27){updateHUD();lastHUD=now}
  if(now-lastSave>3800){save();lastSave=now}

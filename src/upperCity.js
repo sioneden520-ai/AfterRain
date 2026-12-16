@@ -46,17 +46,20 @@ export function upperCity(ctx,{rail,stairs,slab,label}){
   }
   if(i%2===0){
    let u=x
-   for(let z of [-60.6,-52.65]){
-    let best=[0,-3,3,6,-6].find(a=>!ctx.occupied(u+a,z,2.36,26)&&Math.abs(u+a+9.38)>3&&Math.abs(u+a+1.43)>3)
-    if(best===undefined)continue
+   // Straddle z=-56 avenue cleanly on the outer sidewalks (-66.6, -46.4) instead of blocking driving lanes!
+   let best=[0,-3,3,6,-6].find(a=>Math.abs((u+a)-56*Math.round((u+a)/56))>10.4&&!ctx.occupied(u+a,-66.6,2.1,26)&&!ctx.occupied(u+a,-46.4,2.1,26)&&Math.abs(u+a+9.38)>3&&Math.abs(u+a+1.43)>3)
+   if(best!==undefined){
     let a=u+best
-    K(a,0,z,2.68,L-1.15,2.97,stone);K(a,0,z,3.54,2.84,3.68,soot)
-    for(let s of [-1,1]){
-     beam(a,L-9,z,a+s*5.32,L-1.75,z,1.31,stone)
-     r(a+s*1.07,0,z+1.54,a+s*1.07,L-1.2,z+1.54,.14,iron,8)
+    for(let z of [-66.6,-46.4]){
+     K(a,0,z,2.42,L-1.15,2.42,stone);K(a,0,z,3.1,2.6,3.1,soot)
+     for(let s of [-1,1]){
+      beam(a,L-9,z,a+s*5.32,L-1.75,z,1.18,stone)
+      r(a+s*.95,0,z+1.26,a+s*.95,L-1.2,z+1.26,.13,iron,8)
+     }
+     for(let n=0;n<6;n++)b(a,1+n*.32,z+1.58,2.95,.155,.05,n%2?gold:iron)
+     panel(a,5.3,z+1.32,1.92,.88,'水   '+String(i+12).padStart(2,'0'),'#604634')
     }
-    for(let n=0;n<6;n++)b(a,1+n*.32,z+1.85,3.42,.155,.05,n%2?gold:iron)
-    panel(a,5.3,z+1.55,2.02,.92,'水   '+String(i+12).padStart(2,'0'),'#604634')
+    b(a,L-2.05,-56.5,2.6,1.35,22.8,stone)
    }
   }
   if(i%3===0)wild.vine(x+2,L-.04,-48.94,4+R()*9,2.2)

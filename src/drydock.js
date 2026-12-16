@@ -12,7 +12,7 @@ export function drydock(ctx){
  const hullRed=mat(0x783929,'rust'),hullTeal=mat(0x3b5856,'rust'),hullWhite=mat(0xc9c2ab,'concrete');
  const steel=mat(0x4b4e49,'rust'),rust=mat(0x84472c,'rust'),craneYel=mat(0xb38a3d,'rust');
  const brass=mat(0xba954e,'rust'),wood=mat(0x735036,'wood'),darkWood=mat(0x4b3322,'wood');
- const moss=mat(0x4d5e2f,'moss'),glass=mat(0x526e72,'glass');
+ const moss=mat(0x4d5e2f,'moss'),glass=mat(0x526e72,'pane');
 
  const B=(x,y,z,w,h,d,m,ry=0,rx=0,rz=0)=>box(X+x,F+y,Z+z,w,h,d,m,ry,rx,rz);
  const C=(x,y,z,w,h,d,m,ry=0,rx=0,rz=0,rad=.04)=>chamfer(X+x,F+y,Z+z,w,h,d,m,ry,rx,rz,rad);

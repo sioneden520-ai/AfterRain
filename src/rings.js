@@ -102,7 +102,9 @@ export function rings(ctx,tower){
     const clr=['#723327','#305658','#795627','#3d4149','#8c622d','#33554a'][k]
     const board=(a,b,v,W,H,txt)=>tag(X(u+a,F(v)),y+b,Z(u+a,F(v)),W,H,txt,yaw,clr)
     const shelter=(b,v,W,D)=>ctx.coverBlock(X(u,F(v)),Z(u,F(v)),dx?W:D,dx?D:W,y+b)
-    if(districtShop({part,beam,bar,exhibit,board,idx,x:X(u,0),z:Z(u,0),paint,oak,metal,red,ochre,stone,slate,bone,teal,green,window,cover:shelter}))continue
+    const bushAt=(a,b,v,sz=1)=>{if(ctx.wild){const wx=X(u+a,F(v)),wz=Z(u+a,F(v));ctx.wild.bush(wx,wz,sz,y+b-altitude(wz,wx))}}
+    const potAt=(a,b,v,rad,h,m)=>ctx.pot(X(u+a,F(v)),y+b,Z(u+a,F(v)),rad,h,m)
+    if(districtShop({part,beam,bar,exhibit,board,bushAt,potAt,idx,x:X(u,0),z:Z(u,0),paint,oak,metal,red,ochre,stone,slate,bone,teal,green,window,clear:mat(0x567777,"pane"),cover:shelter}))continue
     // An open shop below apartments, with an alley through the colonnade.
     const height=5.1+3.46*(1+(k+links.length)%4)
     part(0,0,11.44,20.72,4.52,.38,stone)
@@ -123,26 +125,30 @@ export function rings(ctx,tower){
     const cover=(b,v,W,D)=>ctx.coverBlock(X(u,F(v)),Z(u,F(v)),dx?W:D,dx?D:W,y+b)
     beam(0,4.51,6.06,21.13,.37,11.64,slate);cover(4.7,6.06,21.13,11.64)
     beam(0,4.04,4.04,20.24,.92,.44,stone)
-    board(0,3.89,1.3,7.7,1.17,names[k].split('').join(' '))
-    for(let a of [-3,3])beam(a,4.19,1.41,.1,.63,.1,metal)
+    board(0,3.88,1.12,7.5,.84,names[k].split('').join(' '))
+    for(let a of [-3,3])beam(a,4.20,1.24,.09,.28,.22,metal)
     board(0,2.41,11.16,4.04,1.08,['取件凭底片编号','停收冬衣　只补不换','早茶供应至九点','值守频率　97.8','借期已延至明春','请自带玻璃瓶'][k])
-    for(let j=-9;j<=9;j++)beam(j*1.06,3.39,3.03,1.04,.12,1.62,j%2?paint:bone)
-    beam(0,(height+4.68)/2,7.18,19.82,height-4.68,8.69,stone)
+    for(let j=-9;j<=9;j++)beam(j*1.06,3.34,3.03,1.04,.12,1.62,j%2?paint:bone)
+    beam(0,(height+4.68)/2,7.39,19.82,height-4.68,8.27,stone)
     cover(height,7.18,19.82,8.69)
     for(let b=5;b<height-1;b+=3.46){
      for(let j=-3;j<=3;j++){
-      beam(j*2.73,b+1.51,2.79,2.16,2.16,.19,window)
-      beam(j*2.73+.26,b+1.51,2.65,.094,2.19,.15,paint)
+      beam(j*2.73,b+1.51,3.126,2.16,2.16,.034,window)
+      beam(j*2.73,b+2.993,3.025,2.734,.81,.48,stone)
+      beam(j*2.73,b+.365,3.016,2.73,.14,.53,stone)
+      beam(j*2.73,b+.439,2.913,2.26,.084,.775,slate)
+      for(let d of [-1,1])beam(j*2.73+d*1.218,b+1.51,3.017,.28,2.166,.51,stone)
+      beam(j*2.73+.26,b+1.51,3.049,.094,2.19,.172,paint)
       if((j+k)%3===0)beam(j*2.73,b+1.93,2.47,2.17,1.33,.25,paint)
      }
      beam(0,b+.16,2.12,20.22,.31,1.74,slate)
      beam(0,b+1.24,1.32,20.18,.13,.12,paint)
      for(let j=-5;j<=5;j++)beam(j*1.97,b+.75,1.32,.081,1.04,.08,metal)
     }
-    for(let j=0;j<6;j++){
-     let a=7.1+j*.41,b=height-j*.27
-     beam(a,b-2.6,.982,.079,5.42,.09,oak)
-     for(let l=0;l<8;l++)beam(a+Math.sin(l*8)*.16,b-l*.71,.96,.45,.67,.29,green)
+    for(let j=0;j<4;j++){
+     let a=7.1+j*.65,b=height-j*.35
+     const vx=X(u+a,F(.96)),vz=Z(u+a,F(.96))
+     if(ctx.wild)ctx.wild.vine(vx,y+b-altitude(vz,vx),vz,5.2,.95,yaw)
     }
     beam(0,height+.14,7.22,20.54,.34,9.37,slate)
     for(let a of [-8,8])bar(a,4.71,2.29,a,height+.88,2.29,.116,red)
@@ -169,8 +175,12 @@ export function rings(ctx,tower){
      }
      for(let v=0;v<8;v++)beam(0,5.5,2+1.24*v,20.12,.21,.65,v%2?metal:frame)
     }
-    part(0,0,11.36,19.1,4.97,.2,stone)
-    for(let j=-4;j<=4;j++){beam(j*2.08,2.77,11.204,1.77,2.38,.19,window);beam(j*2.08,2.77,11.05,.072,2.36,.174,frame)}
+    part(0,0,11.36,19.1,1.58,.26,stone)
+    beam(0,4.465,11.36,19.1,1.01,.26,stone)
+    beam(0,1.58,11.32,19.13,.09,.43,slate)
+    for(let i=-4;i<4;i++)beam((i+.5)*2.08,2.77,11.36,.31,2.38,.29,frame)
+    for(let side of [-1,1])beam(side*9.375,2.77,11.36,.35,2.38,.28,frame)
+    for(let j=-4;j<=4;j++){beam(j*2.08,2.77,11.374,1.77,2.38,.014,mat(0x46635c,'pane'));beam(j*2.08,2.77,11.321,.072,2.36,.174,frame)}
     beam(0,4.95,2.1,20.36,.47,.54,metal)
    }
    if(t!==4)for(let a of [-2,2])beam(a,4.73,2.13,.061,.74,.071,metal)
@@ -207,9 +217,14 @@ export function rings(ctx,tower){
      beam(j,7.09,9.36,5.18,.123,1.88,teal)
     }
    }else if(t===6){
+    const clothCols=[0xc8bda3,0x7d3d33,0x345452,0x485258,0x8c7448].map(c=>mat(c,'plain'))
     for(let j of [-8,-3,3,8]){
      bar(j,3.8,2.4,j,3.66,11,.026,metal)
-     for(let k=0;k<6;k++)beam(j,2.86,3.25+k*1.31,.071,1.61,1.06,[bone,red,teal,slate][(8+j+k)%4])
+     for(let k=0;k<6;k++){
+      const v=3.25+k*1.31,tPole=(v-2.4)/8.6,poleY=y+3.8-tPole*.14,isShirt=(j+k)%3===0
+      const wx=X(u+j,F(v)),wz=Z(u+j,F(v))
+      ctx.drape(wx,poleY,wz,isShirt?.84:1.04,isShirt?1.18:1.48,yaw+pi*.5,clothCols[Math.abs(8+j+k)%clothCols.length],isShirt)
+     }
     }
    }else for(let j of [-6,0,6]){
     if(t===5){
@@ -262,17 +277,26 @@ export function rings(ctx,tower){
      for(let a of [-1,1])P(u+a*l*.5,2.8,side*4.93,.15,5.6,.15,metal)
     }
    }
-   if(y===U&&w>9&&!(dx&&Math.abs(a.z-224)<1&&(Math.abs(X(u,0)+74)<5||Math.abs(X(u,0)+236)<5))&&i%3!==0&&!pockets.some(o=>Math.abs(o.u-u)<12)&&i%5!==3){
-    const side=(i+links.length)%2?1:-1,v=side*3.79
+   if((y===U||y===L)&&w>9&&i>0&&i<pieces-1&&!(y===L&&Math.abs(X(u,0))<96&&Math.abs(Z(u,0))<96)&&!(dx&&Math.abs(a.z-224)<1&&(Math.abs(X(u,0)+74)<5||Math.abs(X(u,0)+236)<5))&&!pockets.some(o=>Math.abs(o.u-u)<12)){
+    const side=(i+links.length)%2?1:-1,v=side*3.84
     function solid(a,b,c,l,h,d,m){K(X(u+a,v+c),y+b,Z(u+a,v+c),dx?l:d,h,dx?d:l,m)}
-    if(i%3===1){
-     solid(0,0,0,4.14,.58,1.09,stone);P(u,.59,v,3.87,.08,.92,mat(0x444632,'moss'))
-     const g=seed(i+links.length*117)
-     for(let q=0;q<15;q++){
-      let a=u+g()*3.6-1.8,b=v+g()*.66-.33,H=.84+g()*1.23
-      R(X(a,b),y+.63,Z(a,b),X(a+.34*g(),b+.21),y+H,Z(a+.34*g(),b+.21),.139,mat([0x718347,0x697043,0xa79750][q%3],'moss'),4,.009)
+    const propKind=(i+links.length)%4
+    if(propKind===0){
+     solid(0,0,0,4.14,.58,1.09,stone);P(u,.56,v,3.82,.06,.86,mat(0x3a3629,'concrete'))
+     if(ctx.wild)for(let q of [-1.2,0,1.2]){
+      const wx=X(u+q,v),wz=Z(u+q,v)
+      ctx.wild.bush(wx,wz,.68,y+.58-altitude(wz,wx))
      }
-    }else{
+    }else if(propKind===1){
+     // Weathered wooden sky-ring bench + flanking hollow terracotta planter pots
+     solid(0,.22,0,2.8,.14,.74,oak);P(u,.58,v+side*.32,2.8,.52,.11,oak)
+     for(let a of [-1.1,1.1])P(u+a,.22,v,.12,.44,.72,metal)
+     for(let a of [-2.05,2.05]){
+      const wx=X(u+a,v),wz=Z(u+a,v)
+      ctx.pot(wx,y,wz,.34,.46,red)
+      if(ctx.wild)ctx.wild.bush(wx,wz,.58,y+.40-altitude(wz,wx))
+     }
+    }else if(propKind===2){
      solid(0,.27,0,2.56,.18,1.13,metal)
      for(let a of [-1,1])for(let b of [-1,1])R(X(u+a,v+b*.42),y+.167,Z(u+a,v+b*.42),X(u+a,v+b*.55),y+.167,Z(u+a,v+b*.55),.166,metal,9)
      for(let a of [-1,0,1]){
@@ -280,6 +304,11 @@ export function rings(ctx,tower){
       solid(a*.79,.45,0,.762,H,1.03,a?oak:teal)
       for(let d of [-1,1])P(u+a*.79+d*.242,.45+H*.5,v,.055,H+.025,1.052,metal)
      }
+    }else{
+     // Covered ring-street newsstand/shelter kiosk tucked cleanly along the outer railing
+     solid(0,0,0,3.2,.92,.96,teal);P(u,.96,v,3.34,.09,1.08,bone)
+     for(let a of [-1.45,1.45])P(u+a,1.72,v+side*.36,.12,1.62,.12,metal)
+     P(u,2.58,v,3.6,.14,1.38,red)
     }
    }
    P(u,.011,0,l*.6,.022,.126,ochre)
@@ -287,8 +316,15 @@ export function rings(ctx,tower){
    for(let s of [-1,1]){
     let v=(w/2-.48)*s
     if(i%3===0&&!pockets.some(o=>Math.abs(o.u-u)<10)){
-     P(u,2.74,v,.17,5.48,.17,metal);P(u,5.49,v*.78,.21,.17,w*.24,metal)
-     P(u,5.3,v*.58,.56,.22,.85,bone)
+     // Sculpted tapered cylindrical Art-Deco sky-ring lamp + diagonal bracket + domed enamel hood & warm diffuser globe!
+     const lx=X(u,v),lz=Z(u,v),hx=X(u,v*.64),hz=Z(u,v*.64),mx=X(u,v*.82),mz=Z(u,v*.82)
+     R(lx,y,lz,lx,y+.75,lz,.16,slate,10,.11)
+     R(lx,y+.72,lz,lx,y+5.48,lz,.095,metal,10,.062)
+     R(lx,y+5.46,lz,lx,y+5.72,lz,.085,ochre,10,.03)
+     R(lx,y+5.18,lz,hx,y+5.54,hz,.048,metal,6)
+     R(lx,y+4.72,lz,mx,y+5.36,mz,.034,ochre,6)
+     R(hx,y+5.36,hz,hx,y+5.60,hz,.32,teal,12,.11)
+     R(hx,y+5.12,hz,hx,y+5.38,hz,.16,bone,10,.20)
     }
     if(y===U&&inWell(X(u,0),Z(u,0))&&i%7<5&&!pockets.some(o=>Math.abs(o.u-u)<12&&o.s===s)){
      P(u,4.27,v,.41,8.56,.41,red)
@@ -300,14 +336,22 @@ export function rings(ctx,tower){
    }
    if(i%4===1){
     const lower=y===U&&links.some(([x,z,a,b,h])=>h===L&&X(u,0)>=x-7&&X(u,0)<=a+7&&Z(u,0)>=z-7&&Z(u,0)<=b+7)
+    const cx0=X(u,0),cz0=Z(u,0)
+    // Never drop giant ground piers inside a cross-street intersection!
+    const crossDist=dx?Math.abs(cx0-56*Math.round(cx0/56)):Math.abs(cz0-56*Math.round(cz0/56))
+    if(!lower&&crossDist<11.2)continue
+    let placedPair=0
     for(let s of [-1,1]){
-     const v=s*(lower?4.83:w*.34)
-     const x=X(u,v),z=Z(u,v),d=lower?.89:2.33,foot=lower?L:altitude(z,x)-2
+     // Straddle ground roadways cleanly on the outer sidewalk edge (+-10.6m) instead of blocking driving lanes!
+     const v=s*(lower?4.83:10.6)
+     const x=X(u,v),z=Z(u,v),d=lower?.89:2.25,foot=lower?L:altitude(z,x)-2
      if(!lower&&(!clear(x,z,d*.65)||Math.abs(z-308)<26))continue
+     placedPair++
      K(x,foot,z,d,y-foot-1.47,d,slate)
-     for(let q of [-1,1])R(x,y-14,z,X(u+q*7.7,v),y-2.22,Z(u+q*7.7,v),.68,stone,6,1.04)
+     for(let q of [-1,1])R(x,y-14,z,X(u+q*7.7,v),y-2.22,Z(u+q*7.7,v),.64,stone,6,.96)
      for(let t=foot+5;t<y-5;t+=12)B(x,t,z,d+.42,.42,d+.42,stone)
     }
+    if(!lower&&placedPair>0)P(u,-2.05,0,2.45,1.38,23.6,slate)
    }
    if(w>9&&i%5===3&&!pockets.some(o=>Math.abs(o.u-u)<13)){
     let v=(i%2?1:-1)*(w/2-1.47)
@@ -336,7 +380,7 @@ export function rings(ctx,tower){
   B(x,top+4.06,z,4.41,.4,4.41,slate)
   for(const h of levels){
    if(h===U)ctx.upperPads.push([x-s,z-s,x+s,z+s])
-   hit(x,z,3.72,3.72,h-.21,h);const tile=new T.Mesh(new T.BoxGeometry(3.72,.21,3.72),metal);tile.position.set(x,h-.105,z);scene.add(tile);panels.push(tile)
+   hit(x,z,3.72,3.72,h-.21,h);const tile=new T.Mesh(new T.BoxGeometry(3.72,.21,3.72),metal);tile.position.set(x,h-.093,z);tile.receiveShadow=true;scene.add(tile);panels.push(tile)
    for(let d of [-1,1])if(!bridge||h===y&&d>0)K(x+s*d,h,z,.112,1.38,3.72,teal)
    K(x,h,z+s,3.72,1.38,.112,teal)
    B(x,h+3.03,z+s,3.72,.24,.21,metal)
@@ -437,11 +481,11 @@ export function rings(ctx,tower){
     for(let j=-1;j<=1;j++){
      let u=X+j*span*.294
      K(u,h,Z,span*.196,.64,span*.73,teal)
-     B(u,h+.659,Z,span*.183,.053,span*.71,slate)
+     B(u,h+.645,Z,span*.175,.04,span*.70,mat(0x3a3428,'concrete'))
      for(let t=-3;t<=3;t++){
       let v=Z+t*span*.096
-      R(u,h+.66,v,u,h+1.66+r()*1.7,v,.072,oak)
-      for(let d of [-1,1])R(u,h+1.13,v,u+d*.56,h+1.76+r()*.62,v+.32,.37,mat(0x697349,'moss'),6,.04)
+      if(t%2===0)R(u,h+.66,v,u,h+1.66+r()*1.2,v,.045,oak)
+      if(ctx.wild)ctx.wild.bush(u,v,.72+r()*.28,h+.66-altitude(v,u))
      }
     }
     for(let a of [-1,1])for(let q=-2;q<=2;q++){
@@ -587,13 +631,21 @@ export function rings(ctx,tower){
    tag(X,h+3.99,front-.14*sz,6.49,.91,txt,rot,odd?'#664335':'#365650')
    for(let j=0;j<floors-1;j++){
     const y=h+4.78+j*3.86,w=W-j*1.52
-    B(X,y+1.9,Z,w,3.8,w,stone)
+    B(X,y+1.9,Z,w-.72,3.8,w-.72,stone)
+    B(X,y+.31,Z,w,.62,w,stone)
+    B(X,y+3.44,Z,w-.012,.72,w-.012,stone)
+    for(let c of [-1,1])for(let d of [-1,1])
+     B(X+c*w*.4665,y+1.85,Z+d*w*.4665,w*.067,2.46,w*.067,stone)
     for(let a of [-1,1]){
      for(let k=-2;k<=2;k++){
-      B(X+w*.183*k,y+1.85,Z+a*w*.5,w*.134,2.45,.19,window)
-      B(X+a*w*.5,y+1.85,Z+w*.183*k,.19,2.45,w*.134,window)
+      B(X+w*.183*k,y+1.85,Z+a*(w*.5-.228),w*.134,2.47,.038,window)
+      if(k<2){
+       B(X+w*.183*(k+.5),y+1.85,Z+a*(w*.5-.17),w*.049,2.46,.39,stone)
+       B(X+a*(w*.5-.17),y+1.85,Z+w*.183*(k+.5),.39,2.46,w*.049,stone)
+      }
+      B(X+a*(w*.5-.228),y+1.85,Z+w*.183*k,.038,2.47,w*.134,window)
       if((j+index+k)%2===0){
-       B(X+w*.183*k,y+1.87,Z+a*(w*.5+.167),.072,2.63,.27,metal)
+       B(X+w*.183*k,y+1.87,Z+a*(w*.5-.121),.072,2.63,.27,metal)
        B(X+w*.183*k,y+3.13,Z+a*(w*.5+.38),w*.15,.22,.93,paint)
       }
      }
@@ -672,7 +724,7 @@ export function rings(ctx,tower){
   move(dt,person){
    if(!trip)return tower.move(dt,person)
    let t=trip,o=t.o;t.time+=dt;let f=Math.min(1,t.time/t.duration),y=t.a+(t.b-t.a)*f*f*(3-2*f)
-   o.car.position.set(o.x,y,o.z);person.set(o.x,o.z,y-altitude(o.z,o.x),person.p.yaw,person.p.pitch)
+   o.car.position.set(o.x,y,o.z);person.set(o.x,o.z,(f===1?t.b+.005:y)-altitude(o.z,o.x),person.p.yaw,person.p.pitch)
    if(f===1){o.car.visible=false;o.panels.forEach(p=>p.visible=true);trip=null;return t.i}
   }}
 

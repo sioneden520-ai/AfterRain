@@ -1,3 +1,4 @@
+import {shardProfile} from './shardProfile.js'
 // Three landmarks. Local +Z points towards the main entrance, local Y=0 is the pavement.
 export function buildPlaces(ctx) {
   const { T, scene, box, rod, block, mat, wild } = ctx;
@@ -195,7 +196,18 @@ export function buildPlaces(ctx) {
   grad.addColorStop(0,'#dcebf0');grad.addColorStop(.39,'#97b3af');grad.addColorStop(.43,'#bed1c9');
   grad.addColorStop(.56,'#9baca5');grad.addColorStop(1,'#435850');
   glassG.fillStyle=grad;glassG.fillRect(0,0,384,384);dirty(glassG,384,384,2100,1.2);
-  const panes=new T.MeshPhongMaterial({map:tex(glassG),specular:0x9ca99e,shininess:22,opacity:.32,transparent:true,side:T.DoubleSide,depthWrite:false});
+  // Separate stream so grime never moves story props.
+  let grain=93495;const nextDrop=()=>((grain=Math.imul(grain,1664525)+1013904223>>>0)/4294967296);
+  glassG.save();
+  for(let i=0;i<220;i++){
+   const x=nextDrop()*384,v=nextDrop(),len=18+v*v*335;
+   glassG.fillStyle=i%3?'rgba(75,60,37,.23)':'rgba(217,215,173,.22)';
+   glassG.fillRect(x,0,1+nextDrop()*2,len);
+   glassG.fillStyle='rgba(62,71,35,.44)';
+   glassG.fillRect(x,384-v*v*55,1+nextDrop()*4,55);
+  }
+  glassG.restore();
+  const panes=new T.MeshPhongMaterial({map:tex(glassG),specular:0x768583,shininess:15,opacity:.38,transparent:true,side:T.DoubleSide,depthWrite:false});
   panes.forceSinglePass=true;
   function batch() {return {p:[],uv:[]}}
   function push(q,p,u,v){q.p.push(...p);q.uv.push(u,v)}
@@ -235,15 +247,13 @@ export function buildPlaces(ctx) {
     const k=R();
     if(k<chance){quad(windows,a,b,c,d);return}
     if(k>chance+.38)return;
-    // Broken panes retain different-sized shards of glass along the frame.
-    let e=[a,b,c,d],uv=[[0,0],[1,0],[1,1],[0,1]];
-    const mix=(l,r,s)=>l.map((n,j)=>n+(r[j]-n)*s);
-    for(let j=0;j<4;j++)if(R()<.57){
-      push(windows,e[j],...uv[j]);
-      for(let v of [(j+1)%4,(j+3)%4]){
-        let t=rr(.12,.49);push(windows,mix(e[j],e[v],t),...mix(uv[j],uv[v],t));
-      }
-    }
+    const state=seed
+    const mix=(l,r,s)=>l.map((n,j)=>n+(r[j]-n)*s)
+    shardProfile(R,(k-chance)/.38,(...pts)=>{
+      for(const [u,v] of pts)push(windows,mix(mix(a,b,u),mix(d,c,u),v),u,v)
+    })
+    seed=state
+    for(let j=0;j<4;j++)if(R()<.57){R();R()}
   }
   function windowAt(x,y,z,w,h,a=0,chance=.4) {
     const u=w*.5*Math.cos(a),v=-w*.5*Math.sin(a);

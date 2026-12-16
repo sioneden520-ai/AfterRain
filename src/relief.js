@@ -49,12 +49,22 @@ const near=new Array(2001);for(let f of faults)for(let i=-9;i<=9;i++)near[f.z+10
 // Match the exact diagonal in each rendered triangle including the crumbling lip.
 export function escarpment(z,x){
  const d=Math.max(abs(x),abs(z));if(d<=514)return 0
+ // Keep 4 wide open boulevard canyons through the northern escarpment linking Main City to North Quays/North Line,
+ // and slope the north back face smoothly back down to ground at z=-582 so there is NEVER a paper-thin cutoff curtain!
+ let gate=1
+ if(z<-500){
+  if(z<=-582)return 0
+  const pass=Math.min(abs(x+152),abs(x),abs(x-56),abs(x-174))
+  if(pass<18)return 0
+  if(pass<32){const s=(pass-18)/14;gate*=s*s*(3-2*s)}
+  if(z<-558){const b=(z+582)/24;gate*=b*b*(3-2*b)}
+ }
  const q=Math.min(582,d),a=Math.atan2(x,z)
  const offset=526+5*Math.sin(13*a)+4*Math.sin(33*a)+2*Math.cos(76*a)
  const t=q-offset
  if(t<=0)return 0
  const h=(.3+.16*Math.cos(a*11))*Math.min(7,t)+Math.min(1,Math.max(0,(t-7)/5))*(9+6*Math.cos(9*a)+3*Math.sin(27*a)+5)
- return h+Math.min(1,t/7)*(1+.7*Math.sin(x*.29+z*.44)+.26*Math.cos(z*.75-x*.53)) +Math.max(0,t-12)*.28
+ return (h+Math.min(1,t/7)*(1+.7*Math.sin(x*.29+z*.44)+.26*Math.cos(z*.75-x*.53))+Math.max(0,t-12)*.28)*gate
 }
 export function altitude(z,x=0){
  if(Math.max(abs(x),abs(z))>514&&Math.max(abs(x),abs(z))<584){
@@ -76,7 +86,7 @@ export function bed(z,x=0){
  const m=d-(1-t)*a[0]-t*e[0];
  return (1-t)*a[1]+t*e[1]+m*(m<0?(e[1]-b[1])/(e[0]-b[0]):(c[1]-a[1])/(c[0]-a[0]))
 }
-export const groundGLSL='float shelf(float z){return 43.2'+layout.map(([z,d])=>'-('+d.toFixed(2)+')*step('+z.toFixed(1)+',z)').join('')+';} float brokenRoad(float z){return '+layout.map(([z])=>'step(abs(z-('+z.toFixed(1)+')),9.)').join('+')+';}';
+export const groundGLSL='float shelf(float z){return 43.2'+layout.map(([z,d])=>'-('+d.toFixed(2)+')*step('+z.toFixed(1)+',z)').join('')+';} float brokenRoad(float z){return '+layout.map(([z])=>'step(abs(z-('+z.toFixed(1)+')),9.)').join('+')+';} float faultDist(float z){float d=999.;'+layout.map(([z])=>'d=min(d,abs(z-('+z.toFixed(1)+')));').join('')+'return d;}';
 export function sculpt(ctx){
  const {scene,T}=ctx;
  const modified=new Set(),temp=new T.Matrix4();

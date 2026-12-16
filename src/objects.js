@@ -6,34 +6,89 @@ const H=Math.PI/2,TAU=H*4;
 function label(s,i){
  const dial=s.kind==='watch',width=dial?512:768,height=dial?512:(s.kind==='book'?998:452),g=paper(width,height),r=seed(303+i);
  const font=(x,y,n,t,c='#342f28',f='SimSun')=>{g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.font='bold '+n+'px '+f;g.fillText(t,x,y,width*.86)};
- const gold='#e8cc8b',red='#8e3b2b',dark='#293733';
- const color=s.kind==='book'?['#404e44','#59453d','#45535a'][i%3]:s.kind==='tin'||s.title.includes('请柬')?red:s.kind==='bag'?dark:'#d6c7a2';
- const ink=color==='#d6c7a2'?dark:gold;
+ const gold='#e8cc8b',red='#8e3b2b',dark='#263430',cream='#ddd0af';
+ const color=s.kind==='book'?['#35473e','#5a3e35','#334552'][i%3]:s.kind==='tin'||s.title.includes('请柬')?red:s.kind==='bag'?dark:s.kind==='tape'?'#ded5be':cream;
+ const ink=color===cream||color==='#ded5be'?dark:gold;
  g.fillStyle=color;g.fillRect(0,0,width,height);
  if(dial){
- g.translate(256,256);
- for(let j=0;j<60;j++){g.fillStyle='#242728';g.fillRect(-2,-239,j%5===0?8:3,j%5===0?23:9);g.rotate(TAU/60)}
- for(let j=1;j<=12;j++)font(Math.sin(j*TAU/12)*181,-Math.cos(j*TAU/12)*181,49,''+j);
- font(0,-90,26,s.a);font(0,94,25,s.b);
- }else{
- g.strokeStyle=ink;
- for(let v of [22,33]){g.lineWidth=v===22?6:2;g.strokeRect(v,v,width-2*v,height-2*v)}
- font(width/2,height*.14,25,'L I N C H U A N    /    '+String(100+i).slice(-2),ink,'Georgia');
- font(width/2,height*(s.kind==='tape'?.276:.38),s.kind==='tape'?54:82,s.a,ink);font(width/2,height*.78,42,s.b,ink);
- if(s.kind==='tape'){
- g.fillStyle='#755333';g.fillRect(44,149,685,3);
+  // Vintage wristwatch dial: radial sunburst + minute track + sub-second dial at 6 o'clock
+  const rg=g.createRadialGradient(256,256,12,256,256,245);
+  rg.addColorStop(0,'#e8dec1');rg.addColorStop(1,'#c7b790');
+  g.fillStyle=rg;g.fillRect(0,0,512,512);
+  g.translate(256,256);
+  g.strokeStyle='#2b302e';g.lineWidth=3;g.beginPath();g.arc(0,0,224,0,TAU);g.stroke();
+  for(let j=0;j<60;j++){g.fillStyle='#242728';g.fillRect(-2,-240,j%5===0?7:2.5,j%5===0?22:9);g.rotate(TAU/60)}
+  const rom=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+  for(let j=0;j<12;j++)font(Math.sin(j*TAU/12)*178,-Math.cos(j*TAU/12)*178,i%2?46:34,i%2?(j?''+j:'12'):rom[j],'#222624','Georgia');
+  g.strokeStyle='#394340';g.lineWidth=2;g.beginPath();g.arc(0,96,42,0,TAU);g.stroke();
+  font(0,-84,25,s.a,'#2d3835','SimSun');font(0,96,17,s.b,'#5a4a38','Georgia');
+ }else if(s.kind==='tape'){
+  // Authentic 1980s C-60 cassette label with colored stripes, reel windows & ruled handwritten lines
+  const stripe=['#b2452f','#2c645b','#c28b2e'][i%3];
+  g.fillStyle=stripe;g.fillRect(0,0,width,92);
+  g.fillStyle='#222624';g.fillRect(0,92,width,18);
+  font('C-60   ·   HIGH BIAS',154,48,24,'#f4e6c0','Arial');
+  font('SIDE A',width-110,48,26,'#f4e6c0','monospace');
+  for(let y=156;y<height-36;y+=48){g.fillStyle='#594e3f44';g.fillRect(42,y,width-84,2)}
+  font(s.a,width/2,178,56,'#242826','KaiTi');
+  font(s.b,width/2,height*.78,36,'#534535','FangSong');
  }else if(s.kind==='book'){
- for(let j=0;j<19;j++){g.beginPath();for(let x=0;x<624;x+=5)g.lineTo(72+x,596+Math.sin(j*.13+x*.026)*16+Math.sin(x*.012+j*.04)*54+j*3);g.stroke()}
+  // Cloth-bound book cover with left spine band, blind-embossed emblem & varied cover art
+  g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,0,78,height);
+  g.fillStyle=gold;g.fillRect(78,0,6,height);
+  g.strokeStyle=gold;g.lineWidth=4;g.strokeRect(112,56,width-158,height-112);
+  font(s.a,width*.54,height*.24,78,gold,'SimSun');
+  font(s.b,width*.54,height*.36,36,'#d8caa2','FangSong');
+  g.strokeStyle='rgba(232,204,139,.48)';g.lineWidth=2.5;
+  if(i%2===0){
+   for(let j=0;j<16;j++){g.beginPath();for(let x=0;x<520;x+=6)g.lineTo(148+x,560+Math.sin(j*.16+x*.022)*18+Math.sin(x*.011+j*.05)*46+j*12);g.stroke()}
+  }else{
+   // Architectural / astronomical compass emblem
+   g.beginPath();g.arc(width*.54,height*.66,148,0,TAU);g.stroke();
+   g.beginPath();g.arc(width*.54,height*.66,112,0,TAU);g.stroke();
+   for(let k=0;k<8;k++){const a=k*TAU/8;g.beginPath();g.moveTo(width*.54,height*.66);g.lineTo(width*.54+Math.cos(a)*148,height*.66+Math.sin(a)*148);g.stroke()}
+  }
+ }else if(s.kind==='tin'){
+  // Vintage Chinese biscuit/tea tin lid with ornate scalloped gold medallion
+  g.fillStyle='#6e2820';g.fillRect(0,0,width,height);
+  g.strokeStyle=gold;g.lineWidth=8;g.strokeRect(20,20,width-40,height-40);
+  g.fillStyle='#243b37';g.beginPath();g.ellipse(width/2,height/2,width*.39,height*.36,0,0,TAU);g.fill();
+  g.strokeStyle=gold;g.lineWidth=5;g.beginPath();g.ellipse(width/2,height/2,width*.39,height*.36,0,0,TAU);g.stroke();
+  g.lineWidth=2;g.beginPath();g.ellipse(width/2,height/2,width*.35,height*.31,0,0,TAU);g.stroke();
+  font(s.a,width/2,height*.44,74,gold,'KaiTi');
+  font(s.b,width/2,height*.66,34,'#e4d4ab','SimSun');
  }else if(s.kind==='card'){
- g.save();g.translate(613,308);g.rotate(-.25);g.strokeStyle=g.fillStyle=color===red?ink:red;g.lineWidth=7;g.beginPath();g.arc(0,0,85,0,TAU);g.stroke();font(0,0,29,'临川市',g.fillStyle);font(0,41,20,'2026.06',g.fillStyle);g.restore()
- }else g.fillRect(162,height*.585,444,4)
+  // Postcard / ticket / invitation styling with perforated stub & ink postmark
+  const invite=s.title.includes('请柬');
+  if(invite){
+   g.strokeStyle=gold;g.lineWidth=6;g.strokeRect(24,24,width-48,height-48);
+   g.lineWidth=2;g.strokeRect(38,38,width-76,height-76);
+   font(s.a,width/2,height*.42,84,gold,'KaiTi');font(s.b,width/2,height*.74,40,'#ecd8a8','SimSun');
+  }else{
+   g.fillStyle='#2c4642';g.fillRect(0,0,width,78);
+   font('临 川 票 证   ·   NO.'+(408+i*17),width/2,39,28,'#efe2be','monospace');
+   g.strokeStyle='#5a4b38';g.lineWidth=3;g.setLineDash([10,8]);
+   g.beginPath();g.moveTo(width*.72,90);g.lineTo(width*.72,height-24);g.stroke();g.setLineDash([]);
+   font(s.a,width*.36,height*.46,72,dark,'SimSun');font(s.b,width*.36,height*.76,38,'#5b4735','FangSong');
+   g.save();g.translate(width*.86,height*.58);g.rotate(-.22);g.strokeStyle=g.fillStyle=red;g.lineWidth=6;
+   g.beginPath();g.arc(0,0,68,0,TAU);g.stroke();font(0,-6,26,'临川市',red);font(0,32,18,'2026.06',red,'monospace');g.restore();
+  }
+ }else{
+  // Luggage / bag routing tag with brass grommet hole & rail code
+  g.fillStyle=color;g.fillRect(0,0,width,height);
+  g.strokeStyle=ink;g.lineWidth=5;g.strokeRect(24,24,width-48,height-48);
+  g.fillStyle='#24221d';g.beginPath();g.arc(74,height/2,26,0,TAU);g.fill();
+  g.strokeStyle=gold;g.lineWidth=7;g.beginPath();g.arc(74,height/2,26,0,TAU);g.stroke();
+  font('LCN  /  0'+i,width*.56,height*.22,30,ink,'monospace');
+  font(s.a,width*.56,height*.52,72,ink,'SimHei');
+  font(s.b,width*.56,height*.80,36,ink,'SimSun');
  }
  g.resetTransform();
  for(let j=0;j<620;j++){
  let x=r()*width,y=r()*height,v=9+r()**4*107;let p=g.createRadialGradient(x,y,0,x,y,v);
  p.addColorStop(0,r()>.36?'#40261026':'#e5bf8926');p.addColorStop(1,'#47331d00');g.fillStyle=p;g.fillRect(x-v,y-v,v*2,v*2)}
  for(let j=0;j<12400;j++){g.fillStyle=r()<.5?'#190c0534':'#f3d9aa36';g.fillRect(r()*width,r()*height,r()*3.8,1+r()**14*14)}
- return texture(g,8)
+ return texture(g,16)
 }
 function model(T,s,i,maps){
  const group=new T.Group(),r=seed(i*1733+29),batches=new Map(),foil=new T.MeshStandardMaterial({map:label(s,i),roughness:.71,metalness:.09,side:T.DoubleSide});

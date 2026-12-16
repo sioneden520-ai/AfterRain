@@ -5,11 +5,11 @@ import {seed,paper,texture} from './core.js';
 export function homes(ctx){
  const {T,mat,wild,sign}=ctx,R=seed(820039),{PI,sin,cos,hypot}=Math,H=PI*.5;
  const plaster=c=>mat(c,'concrete'),wood=c=>mat(c,'wood'),metal=c=>mat(c,'rust');
- const cream=plaster(0xe4ddca),grey=plaster(0xb7b5a9),dark=plaster(0x736e63),jade=plaster(0x788673),mint=plaster(0xa6b8a7),sand=plaster(0xb09d7c),peach=plaster(0xc89372),coal=plaster(0x413d37),tile=plaster(0xbfc6bf);
- const birch=wood(0xc2986c),oak=wood(0x906441),walnut=wood(0x694730),char=wood(0x524338);
- const iron=metal(0x814e35),rust=metal(0xa46c49),enamel=metal(0xd2ccb7),rail=metal(0x53504b),teal=metal(0x416461),brass=metal(0xb89c62);
- const cloth=plaster(0x8c6e60),sky=plaster(0x798994),leather=plaster(0x623d30),velvet=plaster(0x724539),blue=plaster(0x3c5457);
- const soot=mat(0x20231f),glass=mat(0x527477,'glass'),mud=mat(0x4a4638),green=mat(0x505432,'moss');
+ const cream=mat(0xb8b29f,'concrete'),grey=mat(0x88877e,'concrete'),dark=mat(0x636058,'concrete'),jade=mat(0x5e7060,'concrete'),mint=mat(0x7c8f7e,'concrete'),sand=mat(0x9a9280,'concrete'),peach=mat(0x9e7d6c,'concrete'),coal=mat(0x3a3732,'concrete'),tile=mat(0x6e746f,'concrete');
+ const birch=mat(0xa89278,'wood'),oak=mat(0x886b52,'wood'),walnut=mat(0x5a4332,'wood'),char=mat(0x3c342d,'wood');
+ const iron=mat(0x5e5348,'rust'),rust=mat(0x7d4c34,'rust'),enamel=mat(0xb8b29e,'concrete'),rail=mat(0x595954,'rust'),teal=mat(0x466360,'rust'),brass=mat(0xa68952,'rust');
+ const cloth=mat(0x84695c,'plain'),sky=mat(0x6f7e88,'plain'),leather=mat(0x5b382c,'wood'),velvet=mat(0x694035,'plain'),blue=mat(0x384e51,'plain');
+ const soot=mat(0x20231f),glass=mat(0x4c6b6e,'glass'),mud=mat(0x464336),green=mat(0x475930,'moss');
  let X=-252,Z=-252,Y=.16;
  function b(x,y,z,w,h,d,m,t=0,rx=0,rz=0){ctx.box(X+x,Y+y,Z+z,w,h,d,m,t,rx,rz)}
  function ch(x,y,z,w,h,d,m,t=0,rx=0,rz=0,rad=.035){ctx.chamfer(X+x,Y+y,Z+z,w,h,d,m,t,rx,rz,rad)}
@@ -78,7 +78,9 @@ export function homes(ctx){
   for(let i=0;i<8200;i++){g.globalAlpha=r()*.4;fill(i%2?'#44392d':'#eadbbb',r()*512,r()*352,1+r()*2,1+r()*2)}
   g.globalAlpha=.72;g.strokeStyle='#c9b797';g.lineWidth=1.31;g.beginPath();
   g.moveTo(6,84);g.lineTo(122,126);g.lineTo(107,128);g.lineTo(217,180);g.stroke();
-  return new T.MeshLambertMaterial({map:texture(g,4)})
+  const m=new T.MeshStandardMaterial({map:texture(g,4),roughness:.42,metalness:.03});
+  if(ctx.assets)ctx.assets.bindMaterial(m,family?'photo_family':'photo_tram',{clamp:true,useRoughness:false,useAO:false});
+  return m
  }
  const portrait=print(true),landscape=print(false);
  function frame(x,y,z,w,t,m=portrait){
@@ -135,8 +137,8 @@ export function homes(ctx){
   for(let j=0;j<4;j++){
    let d=(w-.97)/4,u=x+(j-1.5)*d;
    if(j!==0&&R()>.14)b(u-d*.5,1.79,z,.074,1.9,.13,teal);
-   if(R()<.46)b(u,2.48,z,d,.44,.036,glass);
-   if(!ruined&&R()<.32)b(u,1.59,z,d,1.32,.036,glass);
+   if(R()<.46)b(u,2.48,z,d,.44,.012,mat(0x527477,'pane'));
+   if(!ruined&&R()<.32)b(u,1.59,z,d,1.32,.012,mat(0x527477,'pane'));
   }
   if(ruined&&R()<.52)b(x-.66,1.55,edge,1.03,1.47,.072,teal,.29,sg*.21,.38);
   if(R()<.38)ivy(x+R()*1.2,2.94,edge,1.91,.92,sg>0?0:PI)
@@ -164,7 +166,7 @@ export function homes(ctx){
     for(let d of [-1,1])wall(i*12.61,v+d*2.36,.34,1.83,1.28,level?grey:jade,.92);
     b(i*12.61,1.81,v,.14,1.83,.11,teal);
     b(i*12.61,2.02,v,.16,.081,3.54,teal);
-    if(R()<.57)b(i*12.61,2.4,v+.84,.052,.69,1.67,glass);
+    if(R()<.57)b(i*12.61,2.4,v+.84,.014,.69,1.67,mat(0x527477,'pane'));
    }
    for(let u of [-12.22,-7.53,7.53,12.22])b(u,1.7,i*9.21,.23,3.38,.18,grey)
   }
@@ -228,6 +230,14 @@ export function homes(ctx){
   b(6.52,2.458,-3.49,.31,.152,2.47,oak);
   wall(5.58,-2.22,1.91,2.37,.092,teal,0,.115);
   ch(5.63,1.72,-2.27,1.46,.79,.069,green,.12,0,0,.018);
+  // Raised trim on both faces, aligned to the original leaf and its collision box.
+  for(const d of [-1,1]){
+   const join=(u,y,w,h,t,m)=>ch(5.58+u*cos(.115)+d*.054*sin(.115),y,-2.22-u*sin(.115)+d*.054*cos(.115),w,h,t,m,.115,0,0,.006)
+   for(const u of [-.871,0,.871])join(u,1.18,.065,2.29,.032,oak)
+   for(const v of [.102,.941,1.254,2.273])join(0,v,1.82,.076,.035,oak)
+   for(const u of [-.43,.43])join(u,.518,.706,.648,.021,jade)
+   if(d===1)for(const v of [.27,1.19,2.08])rod(6.498,v,-2.344,6.498,v+.15,-2.344,.029,brass,10)
+  }
   // Brass escutcheon backplate, spindle and lever handle on the 201 door.
   ch(4.81,1.08,-2.31,.072,.22,.024,brass,.115,0,0,.008);
   rod(4.81,1.11,-2.31,4.81,1.11,-2.41,.015,brass,10);
@@ -418,8 +428,8 @@ export function homes(ctx){
   for(let i of [-1,1])wall(x+2.32*i,z,.076,y,.076,iron);
   rod(x-2.32,y,z,x+2.32,y,z,.022,iron,5);
   for(let i=0;i<5;i++){
-   let u=x-1.79+i*.91,h=.49+R()*.61;
-   b(u,y-h*.5,z,.71,h,.038,[cloth,grey,sky,mint,cream][i],.02,.08,.019);
+   let u=x-1.79+i*.91,h=.62+R()*.58;
+   ctx.drape(u,y+Y,z,.76,h,.04,[cloth,grey,sky,mint,cream][i],i%2===1);
    for(let t of [-1,1])b(u+t*.2,y,z,.036,.142,.077,oak,0,0,.24)
   }
  }
@@ -550,6 +560,31 @@ export function homes(ctx){
   tree(-7.28,4.76,10.76);tree(11.4,-9.73,11.2);tree(-13.31,-8.92,15.2);tree(7.84,10.93,8.26)
  }
  facade(0);facade(1);Y=.16;stairwell();apartment();lobby();exterior();
+ if(ctx.prefabs){
+  const P=ctx.prefabs,hx=-252,hz=-252,hy=.16;
+  for(const s of [-1,1])ctx.block(hx+s*5.8,hz+10.6,5.2,.2,hy,hy+.98);
+  P.fretworkRailing(hx-5.8,hy,hz+10.6,5.2,0);
+  P.fretworkRailing(hx+5.8,hy,hz+10.6,5.2,0);
+  P.ivyCurtain(hx-9.36,hy+4.58,hz+11.22,2.6,2.0,0,602);
+  P.ivyCurtain(hx+8.92,hy+4.58,hz+11.22,2.6,1.9,0,603);
+  P.enamelPendantLamp(hx-2.4,hy+6.92,hz+1.8,.84);
+  P.enamelPendantLamp(hx-7.5,hy+6.92,hz-2.4,.80);
+  P.porcelainPlanter(hx-1.2,hy+3.62,hz+6.4,1.02,403);
+  P.porcelainVase(hx-4.2,hy+4.36,hz-2.1,1.04);
+  P.spindleChair(hx-6.8,hy+3.62,hz+2.2,.4);
+  P.brushPot(hx-6.6,hy+4.38,hz+1.2,.2);
+  P.wallSwitch(hx+6.95,hy+4.92,hz+4.6,-H);
+ }
+ if(ctx.decals){
+  const D=ctx.decals,hx=-252,hz=-252,hy=.16;
+  for(const y of [0,3.60]){
+   for(const wx of [-10.08,-5.04,5.04,10.08]){
+    D.rustDrip(hx+wx,hy+y+.46,hz+9.22,3.8,.90,0);
+   }
+  }
+  for(const mx of [-9.5,-5.0,5.0,9.5])D.mossPatch(hx+mx,hy+.40,hz+9.21,2.6,.88,0);
+  D.bakedAO(hx-3.0,hy+4.02,hz+8.78,10.4,.78,PI);
+ }
  adjacent();court();lowrise()
 }
 

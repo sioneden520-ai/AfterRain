@@ -361,7 +361,7 @@ export function sport(ctx){
   for(let j=0;j<5;j++)for(let i=0;i<6;i++){
     let name=plan[j][i];
     const dir=name==='stadium'?0:pick([0,pi,-half,half]);
-    if((j===1&&(i===5||i===2))||(j===0&&i===2)||(j===3&&i===1)||(j===2&&i===0)||(j===4&&i===3))continue; // Reserved for market.js, depot.js, clocktower.js, cinema.js, shrine.js, drydock.js
+    if((j===1&&(i===5||i===2||i===3))||(j===0&&(i===2||i===5))||(j===3&&i===1)||(j===2&&i===0)||(j===4&&i===3))continue; // Reserved for market.js, depot.js, villa.js, clocktower.js, courtyard.js, cinema.js, shrine.js, drydock.js
     site(-476+i*56,[196,252,364,420,476][j],dir);
     switch(name){
       case 'stadium':stadium();break;

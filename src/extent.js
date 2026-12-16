@@ -1,13 +1,27 @@
-import {ruptured} from './relief.js'
+import {ruptured,altitude} from './relief.js'
 import {seed} from './core.js'
 import {pavement} from './nature.js'
 export function outskirts(ctx){
  const {scene,T,mat,box,rod,block,wild,occupied}=ctx,r=seed(919082),rr=(a,b)=>a+(b-a)*r(),flip=()=>r()>.5?1:-1,pi=Math.PI;
- const age=mat(0x9c9888,'concrete'),stone=mat(0x736d60,'concrete'),rust=mat(0x72422e,'rust'),wood=mat(0x70543a,'wood'),dull=mat(0x363936,'rust'),steel=mat(0xa05636,'rust');
+ const age=mat(0x9c9888,'concrete'),stone=mat(0x736d60,'concrete'),deckRoad=mat(0x525756,'concrete'),rust=mat(0x72422e,'rust'),wood=mat(0x70543a,'wood'),dull=mat(0x363936,'rust'),steel=mat(0xa05636,'rust');
  // Uneven embankments, two riveted spans and clusters of reeds stranded by the retreating water.
  for(let x of [-336,336]){
  const z=308;
- box(x,.133,z,10.6,.34,62,stone);block(x,z,10.6,62,-.09,.303);
+ box(x,.133,z,10.6,.34,62,deckRoad);block(x,z,10.6,62,-.09,.303);
+ // Smooth sloped approach ramps + riveted steel expansion joints + tapered curb wing-walls at both bridge ends!
+ for(let s of [-1,1]){
+  const seamZ=z+s*31,rampLen=3.8,rampZ=seamZ+s*rampLen*.5,ry=s>0?0:pi;
+  ctx.wedge(x,.1515,rampZ,10.6,.303,rampLen,deckRoad,ry);
+  box(x,.306,seamZ,10.16,.024,.42,dull);
+  for(let k=0;k<6;k++){
+   const f=(k+.5)/6,hStep=.303*(1-f),sz=seamZ+s*(k+.5)*(rampLen/6);
+   block(x,sz,10.4,rampLen/6+.05,-.05,hStep);
+  }
+  for(let d of [-1,1]){
+   ctx.wedge(x+d*5.09,.36,rampZ,.45,.72,rampLen,age,ry);
+   block(x+d*5.09,rampZ,.43,rampLen,0,.55);
+  }
+ }
  for(let d of [-1,1]){
  const u=x+d*5.09;
  box(u,.5,z,.45,.43,62,age);block(u,z,.43,62,.303,.729);
@@ -30,10 +44,11 @@ export function outskirts(ctx){
  }
  for(let j=0;j<18;j++){box(x+d*2.99,.306,280+j*3.2,.085,.006,2.4,0x928865);if(j%3===0)wild.bush(u,.5+279+j*3.2,1.6,.44)}
  }}
+ const boulders=[];
  for(let j=0;j<478;j++){
  let x=flip()*rr(168,510),z=308+flip()*rr(25,30);if(Math.abs(Math.abs(x)-336)<6.4)continue;
  let a=r()*pi,d=rr(.27,2.1);
- if(r()<.31)box(x,.067,z,d,.146+d*.16,.61*d,stone,a,r()*.31,r()*.36);
+ if(r()<.31)boulders.push([x,.03,z,d*.55,(.14+d*.15)*.62,d*.38,a,r()*.31,r()*.36]);
  else {
  wild.grass(x,z,rr(1.7,3.8),0);
  for(let k=0;k<3;k++){
@@ -41,18 +56,55 @@ export function outskirts(ctx){
  rod(u+.11,h-.04,z+.17,u+.16,h+.18,z+.23,.031,rust,5)
  }
  }}
+ if(boulders.length){
+  const rg=new T.IcosahedronGeometry(1,2),rp=rg.attributes.position;
+  for(let i=0;i<rp.count;i++){
+   const px=rp.getX(i),py=rp.getY(i),pz=rp.getZ(i);
+   const n=1+.18*Math.sin(px*3.7+py*4.1)+.12*Math.cos(pz*5.3-px*2.9);
+   rp.setXYZ(i,px*n,py*n*(py<0?.55:1),pz*n);
+  }
+  rg.computeVertexNormals();
+  const rm=ctx.pbr('ashlar_stone',{color:0x6c7264,roughness:.88,metalness:.02,normalScale:1.15});
+  const im=new T.InstancedMesh(rg,rm,boulders.length),dm=new T.Object3D();
+  boulders.forEach(([x,y,z,sx,sy,sz,ry,rx,rz],i)=>{
+   dm.position.set(x,y,z);dm.rotation.set(rx,ry,rz);dm.scale.set(sx,sy,sz);dm.updateMatrix();
+   im.setMatrixAt(i,dm.matrix);
+  });
+  im.instanceMatrix.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;im.name='River/Boulders';im.userData.staticInstances=true;scene.add(im);
+ }
  // The old flood boundary has weathered into a belt of scrub and fallen roadbeds.
  for(let e=0;e<4;e++){
   let a=e*pi/2,c=Math.cos(a),s=Math.sin(a)
   for(let j=0;j<90;j++){
    const u=rr(-515,515),v=rr(508,523),x=u*c+v*s,z=v*c-u*s
-   if(Math.abs(z-308)<28||ruptured(z,8))continue
+   // Keep all major avenue corridors open so North/South/East/West districts connect without arbitrary fences!
+   if(Math.abs(z-308)<28||ruptured(z,8)||Math.abs(x-56*Math.round(x/56))<12||Math.abs(z-56*Math.round(z/56))<12)continue
    if(j%3===0)wild.tree(x,z,rr(4,16),0)
    else wild.bush(x,z,rr(1.3,4),0)
    if(j%5===0)for(let k=0;k<6;k++){
     const dx=rr(-6,6),dz=rr(-5,5)
+    if(Math.abs(x+dx-56*Math.round((x+dx)/56))<12||Math.abs(z+dz-56*Math.round((z+dz)/56))<12)continue
     box(x+dx,.23,z+dz,rr(1,6),rr(.53,2.1),rr(1,3),k%2?stone:age,r()*pi,rr(-.43,.43),rr(-.38,.38))
     block(x+dx,z+dz,1.1,1,0,.81)
+   }
+  }
+ }
+ // Line the 4 newly opened Northern Boulevard Canyons (z=-596..-516) with streetlights, roadside planters & trees so the Main City <-> North Quays gateways feel lived-in!
+ for(const cx of [-152,0,56,174]){
+  for(let z=-594;z<=-522;z+=18){
+   for(const s of [-1,1]){
+    const ux=cx+s*11.8
+    rod(ux,0,z,ux,.85,z,.19,stone,10,.13)
+    rod(ux,.82,z,ux,6.4,z,.10,dull,10,.065)
+    rod(ux,6.05,z,ux-s*2.05,6.55,z,.055,rust,6)
+    rod(ux,5.45,z,ux-s*1.25,6.32,z,.035,dull,6)
+    rod(ux-s*2.05,6.36,z,ux-s*2.05,6.64,z,.34,rust,12,.11)
+    rod(ux-s*2.05,6.08,z,ux-s*2.05,6.38,z,.17,age,10,.22)
+    if((Math.abs(z)%36)===18){
+     box(ux+s*1.8,.32,z+4,2.4,.64,4.2,stone)
+     wild.tree(ux+s*1.8,z+4,7.4+r()*3.6,.56)
+     wild.bush(ux+s*1.6,z+6.2,.95,.56)
+    }else wild.bush(ux+s*1.5,z+3,1.1+r()*.4,0)
    }
   }
  }
@@ -106,7 +158,7 @@ export function clipWorld(ctx){
  if(!g.boundingSphere)g.computeBoundingSphere();
  const b=g.boundingSphere.clone().applyMatrix4(m.matrixWorld);
  if(b.radius>170||!Number.isFinite(b.radius))continue;
- const c=b.center,reach=b.radius+(b.radius<2?72:b.radius<16?148:282);
+ const c=b.center,reach=b.radius+(b.radius<2?118:b.radius<16?225:390);
  list.push({m,x:c.x,z:c.z,r:reach*reach})
  }
  let x=9999,z=9999,height=9999;

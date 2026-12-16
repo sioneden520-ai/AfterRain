@@ -102,18 +102,25 @@ export function residence(ctx,water){
   // stepped towers with wraparound balconies, recesses and rooftop winter gardens
   for(let j=0;j<(d<0?9:6);j++){
    const y=13.22+4.4*j,x=d*(14+Math.floor(j/3)),w=20-Math.floor(j/3)*3
-   B(x,y+2.17,-16,w,4.31,18,stone)
-   B(x,y+2.16,-6.99,w-1.42,3.54,.22,glass)
-   for(let k=-3;k<=3;k++)B(x+k*w*.138,y+2.19,-6.74,.22,3.92,.58,j%3?jade:gold)
+   B(x,y+2.17,-16.21,w-.78,4.31,17.58,stone)
+   for(let side of [-1,1]){
+    for(let dy of [.26,4.06])B(x+side*(w*.5-.19),y+dy,-16,.38,.50,17.97,stone)
+    for(let k=0;k<5;k++)B(x+side*(w*.5-.19),y+2.14,-8-k*4,.38,3.27,1.23,stone)
+    B(x+side*(w*.5-.19),y+2.15,-7.12,.38,3.29,.57,stone)
+   }
+   B(x,y+2.16,-7.275,w-1.42,3.54,.046,glass)
+   B(x,y+2.95,-7.161,w-1.4,.079,.297,sh)
+   B(x,y+4.08,-7.16,w-.81,.405,.58,stone)
+   for(let k=-3;k<=3;k++)B(x+k*w*.138,y+2.19,-7.039,.22,3.92,1.04,j%3?jade:gold)
    B(x,y+.14,-5.92,w+.5,.43,3.12,stone)
    B(x,y+.47,-4.47,w,.23,.22,jade)
    B(x,y+1.48,-4.47,w,.088,.096,gold)
    for(let k=-6;k<=6;k++)B(x+k*w*.08,y+1.01,-4.47,.049,.89,.053,sh)
-   if(j===2||j===5)for(let k=0;k<9;k++){
-    const u=x-w*.36+k*.44,l=randLen()
-    B(u,y+1.2-l/2,-4.28,.37,l,.36,green)
+   if(j===2||j===5)for(let k=0;k<5;k++){
+    const u=x-w*.34+k*.78,l=randLen()+1.2
+    if(ctx.wild)ctx.wild.vine(u-336,h+y+1.2-altitude(-396.28,u-336),-396.28,l,.9,0)
    }
-   for(let k=0;k<4;k++)B(x+d*w*.5,y+2,-10-k*4,.31,3.23,2.8,glass)
+   for(let k=0;k<4;k++)B(x+d*(w*.5-.256),y+2.134,-10-k*4,.044,3.26,2.8,glass)
    B(x,y+4.35,-16,w+.62,.24,18.48,jade)
   }
  }
@@ -138,10 +145,10 @@ export function residence(ctx,water){
    B(a,1.61+k*.51,-25.13,.46,.49,.35,oak);B(a,1.65+k*.51,-24.94,.21,.075,.05,gold)
   }
   for(let x of [-9,9]){
-   post(x,-15+5*d,0,.92,.6,jade);post(x,-15+5*d,.9,1.03,.68,gold)
-   for(let k=0;k<22;k++){
-    const a=pi*k/11,f=r()*1.41
-    R(x,1,-15+d*5,x+Math.cos(a)*f,1.76+r()*1.9,-15+d*5+Math.sin(a)*f,.21,green,5,.008)
+   ctx.pot(x-336,h,-15+5*d-392,.64,1.02,jade)
+   if(ctx.wild){
+    const wx=x-336,wz=-15+5*d-392
+    ctx.wild.bush(wx,wz,.88,h+.86-altitude(wz,wx))
    }
   }
  }

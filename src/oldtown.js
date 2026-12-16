@@ -1,6 +1,6 @@
 // River west, the city's oldest inhabited terrace. Each plot uses its own
 // walking geometry, with a second skin for fractured masonry and woodwork.
-import {seed,paper,texture} from './core.js'
+import {seed,paper,texture,makeNormalMap} from './core.js'
 
 function oldAtlas(){
   const p=paper(2048), r=seed(78341), n=(a,b)=>a+r()*(b-a), one=a=>a[Math.floor(r()*a.length)];
@@ -139,17 +139,25 @@ function oldAtlas(){
   }
   const a=p.getImageData(0,0,2048,2048),d=a.data;
   for(let i=0;i<d.length;i+=4){let u=n(-16,16);d[i]+=u;d[i+1]+=u;d[i+2]+=u}
-  p.putImageData(a,0,0);return texture(p,4)
+  p.putImageData(a,0,0);return {map:texture(p,4),norm:makeNormalMap(p,1.8,1024)}
 }
 
 export function oldtown(ctx){
   const {T,scene,mat,sign,wild}=ctx, F=.16, r=seed(4726), R=(a,b)=>a+r()*(b-a),pick=a=>a[Math.floor(r()*a.length)],pi=Math.PI,half=pi/2,both=[-1,1];
   const grey=mat(0x85837a,'concrete'), plaster=mat(0xb9b098,'concrete'),ash=mat(0x716c5e,'concrete'),iron=mat(0x76513b,'rust'),char=mat(0x342f28,'wood'),tile=mat(0x475356,'concrete'),oak=mat(0x775541,'wood'),red=mat(0x873727,'wood'),gold=mat(0xbe9d57,'rust');
-  const skin=new T.MeshStandardMaterial({map:oldAtlas(),side:T.DoubleSide,roughness:.92,vertexColors:true});
+  const oa=oldAtlas();
+  const uOldPbr={value:ctx.noise},uOldPbrN={value:ctx.noise},uHasOldPbr={value:0};
+  if(ctx.assets)ctx.assets.loadPBR('ashlar_stone',tex=>{
+    if(tex.mapTinted){uOldPbr.value=tex.mapTinted;uHasOldPbr.value=1;}
+    if(tex.normalMap)uOldPbrN.value=tex.normalMap;
+  });
+  const skin=new T.MeshStandardMaterial({map:oa.map,normalMap:oa.norm,normalScale:new T.Vector2(.82,.82),side:T.DoubleSide,roughness:.88,vertexColors:true,envMapIntensity:1.30});
+  skin.customProgramCacheKey=()=>'oldtownPBR2K';
   skin.onBeforeCompile=sh=>{
     sh.uniforms.westNoise={value:ctx.noise};
+    sh.uniforms.uOldPbr=uOldPbr;sh.uniforms.uOldPbrN=uOldPbrN;sh.uniforms.uHasOldPbr=uHasOldPbr;
     sh.vertexShader='varying vec3 westPos;attribute vec2 cell;varying vec2 tileCorner;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwestPos=(modelMatrix*vec4(position,1.)).xyz;tileCorner=cell;');
-    sh.fragmentShader='varying vec3 westPos;varying vec2 tileCorner;uniform sampler2D westNoise;\n'+sh.fragmentShader.replace('#include <map_fragment>',[
+    sh.fragmentShader='varying vec3 westPos;varying vec2 tileCorner;uniform sampler2D westNoise;uniform sampler2D uOldPbr;uniform sampler2D uOldPbrN;uniform float uHasOldPbr;\n'+sh.fragmentShader.replace('#include <map_fragment>',[
       'vec2 uOld=(fract(vMapUv)*.992+.004+tileCorner)*.25;',
       'vec2 ddxx=dFdx(vMapUv)*.248;vec2 ddyy=dFdy(vMapUv)*.248;',
       'vec4 surfaceOld=textureGrad(map,uOld,ddxx,ddyy);',
@@ -160,8 +168,19 @@ export function oldtown(ctx){
       'float mossOld=smoothstep(.57,.74,ageOld.r*.36+ageOld.g*.36+rainOld.b*.28);',
       'float lumaOld=dot(surfaceOld.rgb,vec3(.299,.587,.114));',
       'float wetOld=clamp(smoothstep(-.4,.4,1.-westPos.y)*.5+smoothstep(.55,.84,rainOld.g)*.45,0.,1.)*(1.-mossOld);',
-      'diffuseColor.rgb*=mix(surfaceOld.rgb,vec3(.039,.057,.024)*(.57+rainOld.b),mossOld*.76)*shadeOld;'
-    ].join('\n')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+mossOld*.16-wetOld*.32-(lumaOld-.5)*.12,.28,.98);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nfloat oldFade=smoothstep(32.,5.,length(vViewPosition));\nnormal=normalize(normal+mat3(viewMatrix)*vec3(ageOld.b-.5,rainOld.b-.5,ageOld.a-.5)*.08*oldFade);');
+      'vec3 baseOld=surfaceOld.rgb;',
+      'if(uHasOldPbr>.5&&length(vViewPosition)<38.){vec3 o2k=texture2D(uOldPbr,lineOld*.26).rgb;baseOld*=mix(vec3(1.),o2k*1.08,.64*smoothstep(38.,14.,length(vViewPosition)));}',
+      'diffuseColor.rgb*=mix(baseOld,vec3(.039,.057,.024)*(.57+rainOld.b),mossOld*.76)*shadeOld;'
+    ].join('\n')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+mossOld*.16-wetOld*.32-(lumaOld-.5)*.12,.24,.98);').replace('#include <normal_fragment_maps>',[
+      '#ifdef USE_NORMALMAP_TANGENTSPACE',
+      'vec3 oMapN=textureGrad(normalMap,uOld,ddxx,ddyy).xyz*2.-1.;',
+      'oMapN.xy*=normalScale;',
+      'if(uHasOldPbr>.5&&length(vViewPosition)<24.){vec3 o2n=texture2D(uOldPbrN,lineOld*.26).xyz*2.-1.;oMapN.xy+=o2n.xy*.52*smoothstep(24.,6.,length(vViewPosition));}',
+      'normal=normalize(tbn*oMapN);',
+      '#endif',
+      'float oldFade=smoothstep(34.,5.,length(vViewPosition));',
+      'normal=normalize(normal+mat3(viewMatrix)*vec3(ageOld.b-.5,rainOld.b-.5,ageOld.a-.5)*.11*oldFade);'
+    ].join('\n'));
   }
   let X,Z,rot,s,c,P,U,I,C,K;
   function start(x,z,a=0){X=x;Z=z;rot=a;s=Math.sin(a);c=Math.cos(a);P=[];U=[];I=[];C=[];K=[]}
@@ -238,14 +257,15 @@ export function oldtown(ctx){
     }
   }
   function roof(x,z,y,w,d,h,k=4,turn=false,damage=.27,sweep=.28){
-    const n=Math.ceil(w/3.15),step=w/n;
+    const n=Math.max(6,Math.ceil(w/2.0)),step=w/n;
     const at=(u,v,t)=>turn?[x+t,y+v,z-u]:[x+u,y+v,z+t];
-    const up=(u)=>sweep*(2*u/w)**6;
+    const up=(u)=>sweep*.48*Math.pow(Math.abs(2*u/w),3);
+    const minE=w<9?.82:.24;
     for(let i=0;i<n;i++){
       const l=i*step-w/2,b=l+step,L=up(l),Rr=up(b);
       for(let f of both){
         let e=d*f/2,bad=r()<damage;
-        let e1=e*(bad?R(.15,.83):1),e2=e*(bad?R(.29,.83):1),pt=(u,v,a)=>at(u,v+h*(1-a/e),a);
+        let e1=e*(bad?R(minE,.92):1),e2=e*(bad?R(minE,.92):1),pt=(u,v,a)=>at(u,v+h*(1-a/e),a);
         let edge1=pt(l,L,e1),edge2=pt(b,Rr,e2);
         Q(edge1,edge2,at(b,h+Rr,0),at(l,h+L,0),k,step/2.4,d/5,.91);
         const drop=p=>[p[0],p[1]-.21,p[2]];
@@ -276,12 +296,12 @@ export function oldtown(ctx){
       A(...at(-w*.5,h+.14,0),...at(w*.5,h+.14,0),.2,tile);
       A(...at(-w*.5,h+.28,0),...at(w*.5,h+.28,0),.085,ash,6);
     }
-    // Ornamental upturned ridge finials (chiwen) at both ends of the main ridge.
+    // Ornamental upturned ridge finials (chiwen) seated squarely at both ends of the main ridge.
     for(let s of both){
-      const endU=s*w*.485,endY=h+up(endU)+.18;
+      const endU=s*w*.485,endY=h+up(endU)+.14;
       const fp=at(endU,endY,0);
-      ctx.chamfer(xx(fp[0],fp[2]),fp[1]+F+.26,zz(fp[0],fp[2]),turn?.32:.52,.58,turn?.52:.32,tile,rot,0,s*-.24,.06);
-      ctx.chamfer(xx(fp[0],fp[2]),fp[1]+F+.52,zz(fp[0],fp[2]),turn?.22:.34,.28,turn?.34:.22,ash,rot,0,s*-.38,.04);
+      ctx.chamfer(xx(fp[0],fp[2]),fp[1]+F+.22,zz(fp[0],fp[2]),turn?.28:.42,.44,turn?.42:.28,tile,rot,0,s*-.08,.05);
+      ctx.chamfer(xx(fp[0],fp[2]),fp[1]+F+.42,zz(fp[0],fp[2]),turn?.20:.28,.22,turn?.28:.20,ash,rot,0,s*-.10,.035);
     }
   }
   function tank(x,z,y,sz=1.51){
@@ -584,7 +604,7 @@ export function oldtown(ctx){
       solid(t*2.39,14.61,.81,3.61,.73,grey)
     }
     B(0,3.31,14.61,5.61,.61,.74,char);panel(0,3.14,15.01,5.33,.34,12,0,4);
-    roof(0,14.42,3.63,6.55,3.03,1.22,4,false,.17,.51);
+    roof(0,14.61,3.58,6.55,3.03,1.22,4,false,0,.26);
     if(mode===1)tree(3.92,4.91,R(7.21,12.41));
     else{
       for(let j=0;j<9;j++){

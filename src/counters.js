@@ -4,23 +4,18 @@ export function counters(ctx){
  const {scene,T,box,rod,mat,block}=ctx,pi=Math.PI,r=seed(451),c=mat(0x995932,'wood'),d=mat(0x5b3c2b,'wood'),bronze=mat(0xd0a76e,'concrete'),iron=mat(0x535751,'concrete'),light=mat(0xaba493,'concrete'),coal=mat(0x252928,'concrete'),rubber=mat(0x393834),paperMat=mat(0xe4d2a4,'concrete');
  const rustColor=mat(0x76513a,'rust'),rr=(a,b)=>a+r()*(b-a),inkColors=[0x4b6c71,0x802b32,0xc3a848,0x282c2e,0x797267];let labels=['底 片   0614','本 店 借 书','钟 表 维 修','老 式 糕 点','样 张 待 取'];
  function photo(j){
+ const packNames=['photo_family','photo_couple','photo_group','photo_tram'];
  let g=paper(256,210);
  g.fillStyle='#ddceab';g.fillRect(0,0,256,210);
  let a=g.createLinearGradient(0,10,0,175);a.addColorStop(0,'#767a6e');a.addColorStop(.7,'#eee0ba');a.addColorStop(1,'#535441');
  g.fillStyle=a;g.fillRect(10,9,236,167);
- for(let i=0;i<32;i++){
- let h=r()*56+23;g.fillStyle=r()>.5?'#686859':'#8c8974';g.fillRect(i*7+10,176-h,9,h)
- }
- for(let k=0;k<j+1;k++){
- let x=128+(k-j*.5)*51,y=(k===2?121:82)+r()*11;
- g.fillStyle=k===1?'#564736':'#252821';g.fillRect(x-21,y+25,42,150-y);
- g.beginPath();g.ellipse(x,y+25,21,11,0,0,pi*2);g.fill();g.beginPath();g.ellipse(x,y-4,17,22,0,0,pi*2);g.fill()
- }
- for(let k=0;k<10000;k++){g.fillStyle=r()<.5?'#251d171c':'#f9edd825';g.fillRect(r()*256,r()*210,r()*2,1.3)}
  g.fillStyle='#574735';g.font='14px Georgia';g.fillText('14    JUN    2026',132,197);
- return new T.MeshStandardMaterial({map:texture(g,4),roughness:.7,side:T.DoubleSide})
+ const m=new T.MeshStandardMaterial({map:texture(g,4),roughness:.44,metalness:.04,side:T.DoubleSide});
+ // Hot-upgrade with real 4:3 vintage film photographs so zero color-block stick figures appear!
+ if(ctx.assets)ctx.assets.bindMaterial(m,packNames[j%packNames.length],{clamp:true,useRoughness:false,useAO:false});
+ return m
  }
- const photos=[photo(1),photo(2)];
+ const photos=[photo(0),photo(1),photo(2),photo(3)];
  for(let i=0;i<5;i++){
  let s=artifacts[i+1],x=s.x,z=s.z,y=.235,a=[-pi/2,0,-pi/2,pi/2,pi][i],C=Math.cos(a),S=Math.sin(a);
  const X=(u,v)=>x+u*C+v*S,Z=(u,v)=>z+v*C-u*S;
@@ -66,10 +61,10 @@ export function counters(ctx){
  for(let j=0;j<10;j++){let u=-.857+j*.1714,F=t=>1.83-.072*Math.cos(t*1.833);R(u,F(u),-.353,u+.1714,F(u+.1714),-.353,.004,d,5)}
  for(let j=0;j<5;j++){
  const u=-.388+.272*j,v=1.829-.072*Math.cos(u*1.833);
- panel(photos[j%2],u,v-.084,-.346,.215,.176,rr(-.25,.25));B(u,v,-.335,.019,.058,.021,bronze,0,0,-.17)
+ panel(photos[j%4],u,v-.084,-.346,.215,.176,rr(-.25,.25));B(u,v,-.335,.019,.058,.021,bronze,0,0,-.17)
  }
- panel(photos[1],-.63,.877,.02,.254,.201,.18,true);
- panel(photos[0],.49,.871,-.04,.202,.169,-.2,true)
+ panel(photos[2],-.63,.877,.02,.254,.201,.18,true);
+ panel(photos[3],.49,.871,-.04,.202,.169,-.2,true)
  }else if(i===1||i===4){
  for(let k=0;k<7;k++){
  let u=-.526+(r()-.5)*.043,v=(r()-.5)*.063,a=r()*.44;
