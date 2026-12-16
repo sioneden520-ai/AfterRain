@@ -26,7 +26,7 @@ info = f"""余城 · 临川 2353   v{version}
 
 解压后用新版 Chrome 或 Edge 打开 index.html，可断网游玩。
 鼠标环顾，WASD 移动，Shift 奔跑，空格跳跃，E 互动，M 打开地图，Esc 暂停。
-进度保存在当前浏览器中，继续旧存档请沿用原浏览器和文件位置。
+进度保存在当前浏览器中，继续旧存档请沿用原浏览器和原文件位置。
 
 GPL-3.0-only
 https://github.com/sioneden520-ai/AfterRain
