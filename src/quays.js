@@ -154,6 +154,95 @@ export function quays(ctx){
   B(a,.052,v,.11+r()*.47,.081,.12+r()*.3,k%4?foot:wood,r()*pi)
  }
  for(let z of [-821,-738,-644])for(let j=-5;j<=5;j++)B(-152+j*1.04,.031,z,.46,.042,3.55,wall)
+ // Rail head at .274 m; the four wheelsets run on the original 2.44 m gauge.
+ function wagon(x,z,d,j){
+  const paint=j%2?red:blue,steel=mat(0x747974,'rust'),rubber=mat(0x292a27,'rust')
+  const signs=[-1,1]
+  B(x,1.13,z,4.8,.28,14.2,iron)
+  B(x,1.31,z,4.77,.08,14.16,wood)
+  ctx.globalBlock(altitude,x,z,4.8,14.2,h+.99,h+1.35)
+  B(x,.91,z,.54,.24,14.1,iron)
+  for(const s of signs){
+   B(x+s*1.93,.925,z,.19,.19,13.97,iron)
+   B(x+s*2.36,1.02,z,.18,.093,14.23,paint)
+   B(x+s*2.36,1.273,z,.18,.083,14.23,steel)
+  }
+  R(x-.83,.72,z-1.42,x-.83,.72,z+1.42,.235,iron,10)
+  for(const q of signs){
+   const pivot=z+q*5.06,end=z+q*7.1
+   B(x,.805,pivot,3.2,.27,.54,iron)
+   for(const a of signs){
+    const axle=pivot+a*.86
+    R(x-1.63,.614,axle,x+1.63,.614,axle,.096,iron)
+    for(const s of signs){
+     const wheel=(u,v,radius,m,n=14)=>R(x+s*u,.614,axle,x+s*v,.614,axle,radius,m,n)
+     wheel(1.09,1.14,.373,iron)
+     wheel(1.14,1.316,.34,steel)
+     wheel(1.31,1.339,.272,rubber)
+     wheel(1.332,1.46,.125,iron,8)
+     B(x+s*1.55,.61,axle,.235,.256,.32,iron)
+     wheel(1.666,1.706,.104,steel,8)
+    }
+   }
+   for(const s of signs){
+    const u=x+s*1.55,bx=x+s*1.35
+    B(u,.794,pivot,.17,.183,2.24,iron)
+    B(u,.52,pivot,.175,.094,1.64,steel)
+    for(const a of signs)B(u,.634,pivot+a*.225,.16,.17,.22,rubber)
+    R(bx,1.1,end,bx,1.1,end+q*.4,.162,iron)
+    R(bx,1.1,end+q*.4,bx,1.1,end+q*.51,.113,steel)
+    R(bx,1.1,end+q*.51,bx,1.1,end+q*.58,.244,rubber,12)
+    ctx.globalBlock(altitude,bx,end+q*.29,.49,.58,h+.86,h+1.35)
+   }
+   B(x,.994,end+q*.28,.31,.27,.83,iron)
+   ctx.chamfer(x,h+1.014,end+q*.704,.53,.287,.246,steel,0,0,0,.066)
+   B(x+q*.18,1.014,end+q*.906,.17,.263,.173,iron)
+   ctx.globalBlock(altitude,x,end+q*.49,.53,.99,h+.85,h+1.17)
+   // Recessed end panel, corrugations, end frame and a service ladder.
+   K(x,1.35,z+q*6.92,4.47,3.53,.21,paint)
+   for(let i=-3;i<=3;i++)B(x+i*.51,3.105,end-q*.049,.138,3.32,.102,paint)
+   for(const y of [1.435,4.736])B(x,y,end-q*.055,4.67,.17,.264,iron)
+   for(const s of signs)B(x+s*2.22,3.1,end-q*.14,.215,3.56,.31,iron)
+   for(const u of [1.61,2.045])B(x+q*u,2.58,end+q*.105,.05,2.91,.068,steel)
+   for(let i=0;i<8;i++)B(x+q*1.827,1.46+i*.343,end+q*.126,.499,.048,.057,brass)
+   for(const y of [1.42,3.91])B(x+q*1.827,y,end+q*.047,.49,.072,.15,iron)
+   ctx.globalBlock(altitude,x+q*1.827,end+q*.068,.505,.182,h+1.16,h+4.04)
+  }
+  // Twin leaves slide outside the fixed panels. Collision follows each leaf,
+  // including the different opening widths on the platform side.
+  for(const s of signs){
+   const side=x+s*2.38
+   for(const y of [1.405,4.588])B(side,y,z,.23,.123,13.94,iron)
+   for(const q of signs){
+    K(x+s*2.177,1.35,z+q*4.92,.133,3.42,3.96,paint)
+    for(let i=0;i<5;i++)B(x+s*2.275,3.04,z+q*(2.99+i*.948),.087,3.32,.127,iron)
+    const opening=s===d?0:[2.84,1.66,2.57,.96,2.17][j]
+    const door=z+q*(1.555+opening)
+    K(side,1.46,door,.14,3.07,3.1,paint)
+    for(const a of signs){
+     B(side+s*.085,2.992,door+a*1.473,.081,2.991,.123,iron)
+     B(side+s*.084,2.995+a*1.47,door,.083,.115,3.065,iron)
+    }
+    for(let i=-2;i<=2;i++)B(side+s*.078,3.001,door+i*.497,.049,2.76,.122,paint)
+    const handle=door-q*1.218
+    for(const y of [2.05,2.795])B(side+s*.152,y,handle,.141,.064,.13,steel)
+    R(side+s*.217,2.05,handle,side+s*.217,2.795,handle,.035,brass)
+   }
+   B(side,4.731,z,.286,.22,14.27,paint)
+   // Shallow barrel crown with a folded gutter on both eaves.
+   B(x+s*2.477,4.84,z,.178,.152,14.4,iron)
+   const rise=u=>5.217-.36*(u/2.52)**2
+   for(let i=0;i<3;i++){
+    const a=i*.84,b=a+.84,dy=rise(b)-rise(a),y=(rise(a)+rise(b))/2
+    const span=Math.hypot(.84,dy)+.018,angle=s*Math.atan2(dy,.84),u=x+s*(a+b)/2
+    box(u,h+y,z,span,.126,14.35,iron,0,0,angle)
+    for(const q of signs)box(u,h+y-.261,z+q*6.915,span,.454,.183,paint,0,0,angle)
+    ctx.globalBlock(altitude,u,z,.84,14.35,h+y-.065,h+y+.065)
+   }
+  }
+  cover(x,z,5.08,14.35,5.24)
+  label(x-d*2.61,4.98,z,4.7,'临川货运　'+String(j+(d===1?6:1)).padStart(2,'0'),-d*pi/2,'#633726')
+ }
  // East yard: twin freight tracks and open-sided rolling stock.
  for(let d of [-1,1]){
   const x=174+d*18
@@ -161,17 +250,16 @@ export function quays(ctx){
   for(let k of [-1,1])B(x+k*1.22,.19,-739,.152,.168,191,iron)
   for(let j=0;j<5;j++){
    const z=[-803,-776,-695,-670,-651][j]+d*1.86
-   for(let s of [-1,1])for(let q of [-1,1])R(x+s*1.05,.69,z+q*5.24,x+s*1.39,.69,z+q*5.24,.434,iron,14)
-   K(x,.99,z,4.8,.28,14.2,iron)
-   B(x,1.31,z,4.77,.079,14.16,wood)
-   K(x+d*2.28,1.35,z,.22,3.5,14.11,j%2?red:blue)
-   for(let q of [-1,1])K(x,1.35,z+q*6.92,4.47,3.59,.22,foot)
-   B(x,4.96,z,5.08,.32,14.42,iron)
+   wagon(x,z,d,j)
    for(let k=-2;k<=2;k++)if(r()>.31){
     K(x+.51*d,1.35,z+k*2.43,2.44,1.63,2.25,wood)
-    for(let q of [-1,1])B(x-.75*d,2.16,z+k*2.43+q*.69,.077,1.65,.095,iron)
+    for(let q of [-1,1]){
+     const band=z+k*2.43+q*.69
+     B(x-.72*d,2.16,band,.065,1.62,.084,iron)
+     B(x+1.74*d,2.16,band,.065,1.62,.084,iron)
+     B(x+.51*d,2.986,band,2.52,.032,.084,iron)
+    }
    }
-   label(x-d*2.61,4.95,z,4.7,'临川货运　0'+(j+(d===1?6:1)), -d*pi/2,'#633726')
   }
  }
  // The old retaining edges turn into large banks of freight sheds.

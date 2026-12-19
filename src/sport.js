@@ -1,5 +1,6 @@
 // Western riverbank athletic park, abandoned refuge and the last floodlit pitch.
 import {seed,paper,texture} from './core.js'
+import {parkBench} from './parkBench.js'
 export function sport(ctx){
   const {T,mat,wild,sign}=ctx, F=.16, r=seed(3381005),R=(a,b)=>a+r()*(b-a),pick=a=>a[Math.floor(r()*a.length)],pi=Math.PI,half=pi/2,both=[-1,1];
   const grey=mat(0x918b7c,'concrete'), plaster=mat(0xb9b098,'concrete'),ash=mat(0x70695e,'concrete'),rust=mat(0x835338,'rust'),char=mat(0x322c26,'rust'),iron=mat(0x67665c,'rust'),oak=mat(0x765741,'wood'),red=mat(0x873727,'wood'),jade=mat(0x4e6d66,'rust'),white=mat(0xd0c8b0,'concrete'),glass=mat(0x6d8e8c,'glass'), canvas=mat(0x8c8460,'concrete');
@@ -88,10 +89,7 @@ export function sport(ctx){
   const courts=[0,1,2,3].map(floor);
   const refugeBoard=sign('临 川 市 应 急 避 难 场 所',9,1.19,'#384a40','#c3c0a3');
   function bench(x,z,a=0){
-    B(x,.49,z,3.47,.16,.51,oak,a);
-    B(x+.23*Math.sin(a),.83,z+.23*Math.cos(a),3.46,.51,.096,oak,a,-.17);
-    for(let i of both)B(x+i*1.41*Math.cos(a),.21,z-i*1.41*Math.sin(a),.17,.43,.45,iron,a);
-    H(x,z,3.47,.6,1.13,a)
+    parkBench(ctx,xx(x,z),F,zz(x,z),rot+a+pi,3.47,oak,iron,char,rust)
   }
   function debris(x,z,rad,n=10){
     for(let j=0;j<n;j++){

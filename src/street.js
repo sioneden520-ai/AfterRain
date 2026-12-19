@@ -686,9 +686,22 @@ export function buildStreet(ctx) {
   function bus(X,Z,a,hero=false) {
     locate(X,0,Z,a,14.4)
     solid(0,0,2.52,10.36,3.015)
-    // Chassis and roof caps with bevelled corners.
-    box(0,.39,0,2.08,.519,10.05,22,.55)
-    box(0,.682,0,2.48,.154,10.2,3)
+    // Narrow the frame at the axles; a full-width floor used to cut through the tyres.
+    const axles=[-3.02,3.19],well=.592
+    box(0,.449,0,1.76,.39,10.05,22,.55)
+    box(0,.682,0,1.808,.154,10.2,3)
+    for(const z of axles)span([-.98,.443,z],[.98,.443,z],.086,22,8)
+    for(const s of [-1,1]){
+      for(const [a,b] of [[-5.04,axles[0]-well],[axles[0]+well,axles[1]-well],[axles[1]+well,5.04]]){
+        const mid=(a+b)/2
+        box(s*1.065,.692,mid,.33,.134,b-a,3)
+        const cuts=s<0?[[a,b]]:b<=0?[[a,b]]:a<0?[[a,0],[1.26,b]]:[]
+        for(const [u,v] of cuts){
+          box(s*1.225,.599,(u+v)/2,.078,.796,v-u,14,.91)
+          box(s*1.242,.233,(u+v)/2,.07,.063,v-u,22)
+        }
+      }
+    }
     box(0,2.95,0,2.19,.195,10.14,15)
     const roofRoot=cell[0].p.length
     for(let k of [-1,1])for(let i=0;i<6;i++) {
@@ -697,35 +710,83 @@ export function buildStreet(ctx) {
       panel(arc(a,-4.974),arc(a,4.974),arc(b,4.974),arc(b,-4.974),15,0,i/6,1,(i+1)/6,.82,1)
     }
     soften(roofRoot)
-    box(0,3.073,-1.44,2.03,.185,4.84,0)
-    box(0,3.228,-.75,1.59,.138,2.25,22)
+    // Folded condenser fairing with a sloping nose, inset fan wells and service grilles.
+    box(0,3.086,-1.44,1.97,.103,4.84,22)
+    box(0,3.167,-1.67,1.894,.128,4.18,15)
+    for(const s of [-1,1]){
+      quad([s*.947,3.231,.42],[s*.947,3.103,.42],[s*.918,3.103,.884],[s*.918,3.155,.884],15)
+      box(s*.73,3.247,-1.67,.426,.032,4.139,0)
+    }
+    quad([-.947,3.231,.42],[.947,3.231,.42],[.918,3.155,.884],[-.918,3.155,.884],15)
+    quad([-.918,3.155,.884],[.918,3.155,.884],[.918,3.103,.884],[-.918,3.103,.884],15)
+    detail=true
+    for(let i=0;i<3;i++){
+      const z=-3.036+i*1.361,pt=(a,r,y)=>[cs(a)*r,y,z+sn(a)*r]
+      for(let j=0;j<20;j++){
+        const a=j*pi/10,b=a+pi/10
+        tri([0,3.235,z],pt(a,.48,3.235),pt(b,.48,3.235),22,.39)
+        quad(pt(a,.441,3.236),pt(b,.441,3.236),pt(b,.477,3.281),pt(a,.477,3.281),1)
+        if(j%2===0)quad(pt(a,.084,3.255),pt(a+.5,.43,3.26),pt(a+.84,.42,3.248),pt(a+.34,.084,3.249),0)
+      }
+      for(let j=-4;j<=4;j++){
+        const t=j*.095,d=Math.sqrt(.471**2-t*t)
+        quad([-d,3.283,z+t],[d,3.283,z+t],[d,3.283,z+t+.012],[-d,3.283,z+t+.012],19)
+      }
+      for(const s of [-1,1])for(let j=-5;j<=5;j++){
+        const t=z+j*.104
+        quad([s*.568,3.267,t],[s*.892,3.267,t],[s*.892,3.267,t+.055],[s*.568,3.267,t+.055],22,.54)
+      }
+    }
+    detail=false
     for(let k of [-1,1]) {
       for(let j=0;j<8;j++){
-        const v=-5.04+j*1.26,v2=v+1.26,w=1.264*k
+        const v=-5.04+j*1.26,v2=v+1.26
         const door=k>0&&(j===4||j===7)
-        const lower=j===1||j===2||j===6?.87:.203
-        quad([w,lower,v],[w,lower,v2],[w,door?1.378:1.017,v2],[w,door?1.378:1.017,v],door?22:14,.46,.99)
         if(!door){
-          quad([w,1.017,v],[w,1.017,v2],[w,1.352,v2],[w,1.352,v],15)
-          glass([w,1.412,v+.038],[w,1.412,v2-.038],[w,2.245,v2-.038],[w,2.245,v+.038],j%4===0?.95:R()*.68,hero&&k<0&&j%2===1)
-        }else{
-          box(w,.843,v+.63,.041,1.287,1.23,22)
-          box(w,1.587,v+.63,.101,2.461,.048,0)
-        }
-        box(w,2.082,v,.059,1.698,.088,22)
-        box(w,2.732,v+.63,.067,.26,1.257,15)
-        detail=true
-        if(!door){
-          detail=false
-          box(w,2.262,v+.63,.043,.039,1.257,1)
-          span([w,2.271,v+.598],[w,2.573,v+.598],.016,0,4)
-          box(w*.925,1.66,v+.635,.03,.046,1.261,17,.72)
-          if(j%3!==0){
-            quad([w,2.283,v+.01],[w,2.283,v+.581],[w,2.573,v+.581],[w,2.573,v+.01],4,.95)
+          box(k*1.226,1.175,v+.63,.076,.362,1.26,15)
+          const pane=1.233*k
+          glass([pane,1.412,v+.038],[pane,1.412,v2-.038],[pane,2.245,v2-.038],[pane,2.245,v+.038],j%4===0?.95:R()*.68,hero&&k<0&&j%2===1)
+          // Vent glass slides in a second channel, with some panes left ajar.
+          const gap=(j+Math.round(X)+k)%3===0?.293:.012
+          for(const [x,a,b] of [[pane,v+.038,v+.646],[pane+.019*k,v+.618+gap,v2-.038]]){
+            quad([x,2.271,a],[x,2.271,b],[x,2.61,b],[x,2.61,a],4,.95)
+            box(x,2.44,a,.037,.34,.026,22)
           }
+          box(k*1.231,2.259,v+.63,.094,.045,1.26,1)
+          box(k*1.197,1.373,v+.63,.173,.077,1.26,22)
+          box(k*1.167,1.66,v+.635,.03,.046,1.261,17,.72)
+        }else{
+          // Twin leaves sit in rubber gaskets. Keep the door closed to match the hull.
+          for(const center of [v+.337,v+.923]){
+            for(const s of [-1,1])box(1.256,1.424,center+s*.267,.093,2.342,.057,22)
+            box(1.251,.488,center,.076,.461,.482,14)
+            box(1.251,2.539,center,.076,.143,.482,22)
+            box(1.247,1.336,center,.086,.102,.492,17)
+            for(const [lo,hi] of [[.704,1.298],[1.381,2.48]]){
+              quad([1.239,lo,center-.243],[1.239,lo,center+.243],[1.239,hi,center+.243],[1.239,hi,center-.243],4,.63,1.06)
+            }
+          }
+          box(1.278,.206,v+.63,.113,.081,1.246,22)
+          box(1.254,2.631,v+.63,.126,.153,1.26,0)
         }
-        box(w*1.003,1.38,v+.63,.058,.062,1.26,22)
-        if(!door&&j!==7)seat(.786*k,.875,v+.48,.658,.47)
+        box(1.232*k,2.082,v,.128,1.698,.088,22)
+        box(1.236*k,2.732,v+.63,.113,.268,1.26,15)
+        if(!door&&j!==7){
+          // Suspended seat pan, inclined backrest and grab loop.
+          const u=.786*k,z=v+.48,lift=j===1||j===2||j===6?.15:0
+          box(u,.899+lift,z,.634,.116,.442,5,.79)
+          const back=(s,t,d)=>[u+s*(.317-t*.043),.911+lift+t*.596,z-.175-t*.094+d]
+          for(const s of [-1,1])
+            quad(back(s,0,0),back(s,1,0),back(s,1,-.068),back(s,0,-.091),14)
+          quad(back(-1,0,0),back(1,0,0),back(1,1,0),back(-1,1,0),5)
+          quad(back(1,0,-.091),back(-1,0,-.091),back(-1,1,-.068),back(1,1,-.068),21)
+          quad(back(-1,1,0),back(1,1,0),back(1,1,-.068),back(-1,1,-.068),14)
+          box(u,.807+lift*.5,z,.193,.115+lift,.28,22)
+          detail=true
+          for(const s of [-1,1])span(back(s*.57,1,-.034),back(s*.57,1.17,-.034),.018,17,5)
+          span(back(-.59,1.17,-.034),back(.59,1.17,-.034),.019,17,5)
+        }
+        detail=true
         if(j%2===0)span([.52*k,.75,v+.46],[.52*k,2.84,v+.46],.027,17)
         if(j<7&&j!==3) {
           for(let dv of [.205,.822]){
@@ -743,20 +804,31 @@ export function buildStreet(ctx) {
       span([k*1.14,1.154,4.012],[k*1.14,1.875,4.012],.024,17,6)
       span([k*1.14,1.875,4.012],[k*.328,1.875,4.012],.024,17,6)
       span([k*.328,1.875,4.012],[k*.328,1.044,4.012],.024,17,6)
-      for(let e of [-3.02,3.19]){
-        wheel(1.111*k,.374,e,.502,.338,k,.82,hero)
-        let last
-        for(let j=0;j<=9;j++){
-          let p=[1.266*k,.305+.59*sn(j*pi/9),e+.63*cs(j*pi/9)]
-          if(j)span(last,p,.045,22,4)
-          last=p
+      for(const e of axles){
+        wheel(1.087*k,.443,e,.502,.338,k,.885,hero)
+        // A rolled return joins the outer skin to a curved dark inner wheel housing.
+        const rim=(angle,x)=>[x*k,.443+.531*sn(angle),e+well*cs(angle)]
+        const sections=hero?18:12
+        const start=cell[0].p.length
+        for(let j=0;j<sections;j++){
+          const a=j*pi/sections,b=(j+1)*pi/sections
+          const A=rim(a,1.264),B=rim(b,1.264)
+          const lip=t=>[k*1.289,.443+.501*sn(t),e+(well-.027)*cs(t)]
+          panel(A,B,[B[0],.997,B[2]],[A[0],.997,A[2]],14,j/sections,0,(j+1)/sections,1,.59,.95)
+          quad(A,B,lip(b),lip(a),1,.92,.73)
+          quad(lip(a),lip(b),rim(b,.886),rim(a,.886),22,.53,.27)
         }
+        soften(start)
+        for(const q of [-1,1])box(k*1.089,.324,e+q*well,.35,.24,.048,22)
+        detail=true
+        for(let j=0;j<8;j++){
+          const t=j*pi/4
+          span([k*1.254,.443+.107*sn(t),e+.107*cs(t)],[k*1.286,.443+.107*sn(t),e+.107*cs(t)],.017,0,6)
+        }
+        detail=false
       }
-      // Lower sheet metal around wheel openings
-      for(let [v,w] of [[-3.78,-3.66],[-2.385,-1.26],[2.52,2.568]]) {
-        quad([k*1.262,.199,v],[k*1.262,.199,w],[k*1.262,.886,w],[k*1.262,.886,v],14,.49,1)
-      }
-      box(k*1.274,.999,0,.026,.067,10.09,17)
+      for(const [a,b] of (k<0?[[-5.04,5.04]]:[[-5.04,0],[1.26,3.78]]))
+        box(k*1.274,.999,(a+b)/2,.026,.067,b-a,17)
       if(k<0)quad([-1.28,.533,-1.66],[-1.28,.533,1.66],[-1.28,.956,1.66],[-1.28,.956,-1.66],31)
       for(const dir of [-1,1]){
         const corner=(t,h,r=.235)=>[k*(1.052+r*sn(t)),h,dir*(4.957+(r-.015*Math.max(0,h-1.13))*cs(t))]
@@ -781,7 +853,11 @@ export function buildStreet(ctx) {
         span(corner(1.46,1.158,.236),corner(1.46,2.89,.246),.023,22,6)
       }
       span([1.173*k,2.683,5.07],[1.457*k,2.727,5.509],.031,0)
-      box(1.463*k,2.502,5.52,.178,.464,.126,22)
+      const drop=hero&&k>0?.116:0
+      span([1.457*k,2.727,5.509],[1.463*k,2.655-drop,5.52],.026,1)
+      box(1.463*k,2.502-drop,5.52,.178,.464,.126,22)
+      box(1.463*k,2.537-drop,5.45,.149,.335,.021,4)
+      box(1.463*k,2.323-drop,5.45,.149,.067,.022,19,.74)
       const end=5.115*k
       box(0,.68,end,2.108,.948,.144,14)
       box(0,.349,end,2.108,.201,.235,1)
@@ -817,11 +893,15 @@ export function buildStreet(ctx) {
     }
     box(0,1.135,4.684,2.44,.233,.797,3)
     span([-.218,1.231,5.123],[-.098,2.639,5.048],.027,0,5)
-    seat(.631,.955,4.223,.598,.64)
-    span([.694,1.157,4.907],[.694,1.278,4.611],.043,0,5)
+    // Keep the driver's station opposite the boarding door.
+    seat(-.631,1.024,4.223,.598,.64)
+    box(-.631,.869,4.223,.284,.221,.313,22)
+    span([-.694,1.157,4.907],[-.694,1.338,4.611],.043,0,5)
+    box(-.694,1.338,4.611,.12,.08,.096,3)
     for(let i=0;i<11;i++){
-      const p=a=>[.694+.238*cs(a),1.275+.133*sn(a),4.614-.141*sn(a)]
+      const p=a=>[-.694+.238*cs(a),1.338+.133*sn(a),4.614-.141*sn(a)]
       span(p(i*2*pi/11),p((i+1)*2*pi/11),.017,22,4)
+      if(i===0||i===5||i===8)span([-.694,1.338,4.611],p(i*2*pi/11),.019,3,4)
     }
     // Missing engine access hatch, louvres and corroded seams.
     box(-1.273,.638,-4.431,.034,.624,.982,22,.55)

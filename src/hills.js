@@ -1,4 +1,5 @@
 import {makeNormalMap} from './core.js';
+import {parkBench} from './parkBench.js';
 // The upland reserve. Angles in the local plan are measured from the south.
 export function hills(ctx){
   const {T,box,rod,block,wild,scene,mat,sign}=ctx;
@@ -329,10 +330,7 @@ export function hills(ctx){
   }
   const steelBlue=mat(0x69716c,'rust');
   function bench(x,z,len=3.48){
-    for(let i of [-1,1])B(x+i*(len*.5-.31),.44,z,.19,.56,.58,stone);
-    B(x,.68,z,len,.11,.68,oak);
-    B(x,.96,z-.31,len,.56,.09,oak,0,-.18);
-    C(x,z,len,.75,0,1.26)
+    parkBench(ctx,X+x,.16,Z+z,0,len,oak,iron,stone,brass)
   }
   function openPark(k){
     if(k===0){
@@ -354,7 +352,8 @@ export function hills(ctx){
       Q([-6.27,5.43,-4.83],[6.27,5.43,-4.83],[6.27,6.63,-9.27],[-6.27,6.63,-9.27],4);
       scraps(-4.77,-6,7,.54)
     }else{
-      for(let i=0;i<4;i++)bench(-9.13+6.11*i,-4.21);
+      // Keep the rear uprights in front of the pergola posts.
+      for(let i=0;i<4;i++)bench(-9.13+6.11*i,k===1?-3.4:-4.21);
       if(k===1){
         for(let j of [-1,1])for(let i=-2;i<=2;i++){
           const x=5.4*i,z=j*4;

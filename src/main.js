@@ -1,6 +1,7 @@
 import {buildCommunity,credits} from './community/index.js'
 import {capital,quarters} from './capital.js'
 import {quays} from './quays.js'
+import {mailDepot} from './mailDepot.js'
 import {underground} from './underground.js'
 import {northRail} from './metropolis.js'
 import {distanceModel} from './distance.js'
@@ -103,7 +104,7 @@ async function boot(){
  const markSignal=recorders(ctx),mark=list=>{markSignal(list);sites.forEach((s,i)=>s.collected=list.includes(i))};mark(taken);
  await loading(73,'正在还原雨后的光线');
  makeGround(ctx);sculpt(ctx);clipWorld(ctx);cover(ctx);await loading(76,'正在铺设上城区');boroughs(ctx,sites);const lift=rings(ctx,tower);const mystery=inquiry(ctx,loaded?.mystery);
- northRail(ctx);quays(ctx);ctx.finish();capital(ctx);buildCommunity(ctx);await loading(79,'正在布置街道与庭院');buildSculpt(ctx);buildHighPoly(ctx);await loading(82,'正在整理远景');distanceModel(ctx);underground(ctx,loaded?.dawn);ctx.wild.finish();const pages=[...ctx.scraps.map(s=>s.entry),...echoes.map((e,i)=>[sites[i].name,...e]),...notes.map(([title,date,by,...body])=>['北院公寓',title,'2026.'+date,by,body.join('\n\n')])]
+ northRail(ctx);quays(ctx);const addLetters=mailDepot(ctx);ctx.finish();capital(ctx);buildCommunity(ctx);await loading(79,'正在布置街道与庭院');buildSculpt(ctx);buildHighPoly(ctx);await loading(82,'正在整理远景');distanceModel(ctx);underground(ctx,loaded?.dawn);addLetters();ctx.wild.finish();const pages=[...ctx.scraps.map(s=>s.entry),...echoes.map((e,i)=>[sites[i].name,...e]),...notes.map(([title,date,by,...body])=>['北院公寓',title,'2026.'+date,by,body.join('\n\n')])]
  const collected=new Set((loaded?.pages||[]).map(t=>t==='九张反对票'?'九张车票':t).filter(title=>pages.some(e=>e[1]===title)))
  const skies=seasons(ctx,gfx);skies.set(conf.weather,true,conf.season);
  const audio=makeAmbience(ctx),person=walker(ctx,camera,audio),p=person.p;

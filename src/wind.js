@@ -1,4 +1,5 @@
 import {seed} from './core.js';
+import {parkBench} from './parkBench.js';
 
 // Northern escarpment. All turbines are wind-locked, cracked or disassembled.
 export function wind(ctx){
@@ -22,8 +23,7 @@ export function wind(ctx){
   for(let i=0;i<n;i++)b(u+r()*3.5-1.75,r()*.31,v+r()*3.5-1.75,r()*1.28+.5,r()*.53+.21,r()*.92+.34,[dark,cement,slate,moss,iron][i%5],r()*PI,r()-.48,r()-.5)
  }
  function bench(u,v){
-  for(let i of [-1,1])wall(u+i*.89,v,.27,.54,.67,dark);
-  ch(u,.55,v,2.7,.097,.61,wood,0,0,0,.025);ch(u,.89,v-.3,2.7,.37,.11,wood,0,.19,0,.025)
+  parkBench(ctx,...p(u,0,v),A,2.7,wood,steel,dark,iron)
  }
  // Indexed, tapered and twisted airfoil sections with chipped ends and faded tips.
  const wings=new Map();

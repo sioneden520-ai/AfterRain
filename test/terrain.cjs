@@ -172,6 +172,30 @@ for(let o of ctx.cars){
  }
 }
 console.log('heights',[-480,-170,-20,85,220,308,470].map(altitude));
+// Exercise the yard at both levels, in both directions. The three reading
+// positions must be reachable without teleporting between waypoints.
+function mailRoute(points){
+ for(const path of [points,points.slice().reverse()]){
+  person.set(...path[0],0,0)
+  for(const [x,z,y] of path.slice(1)){
+   if(!go(x,z)||Math.abs(p.y-y)>.08)throw Error('Mail route '+[x,z,p.y,y])
+  }
+ }
+}
+mailRoute([[174,-732,0],[192,-732,.284],[216,-732,0],[222.5,-732,0],
+ [222.5,-750.5,.12],[222.5,-757.2,.12],[222.5,-750.5,.12],[203,-750.5,0]])
+mailRoute([[235.9,-750.5,0],[222.5,-750.5,.12],[222.5,-732,0],
+ [213,-732,0],[213,-712.9,.14]])
+mailRoute([[204,-738,0],[216,-738,4.2],[216,-725.5,4.2],
+ [216,-717,4.2],[222,-717,4.2],[216,-717,4.2],[216,-725.5,4.2],[228,-725.5,0]])
+if(ctx.roof(222,-750)<altitude(-750,222)+7||ctx.roof(213,-719)<altitude(-719,213)+3.6)
+ throw Error('Mail depot rain cover')
+for(const [x,z,y] of [[222.5,-757.2,.12],[213,-712.9,.14],[222,-717,4.2]]){
+ const near=ctx.scraps.filter(s=>s.entry[0]==='东埠邮运所'&&Math.hypot(s.x-x,s.z-z)<2&&
+  Math.abs(y+1.5-s.y)<1.24&&(x-s.x)*Math.sin(s.a)+(z-s.z)*Math.cos(s.a)>.01)
+ if(near.length!==1)throw Error('Unreachable letter '+[x,z])
+}
+console.log('MAIL routes, rain cover and three letters PASS')
 `;
 const result=require('esbuild').buildSync({stdin:{contents:src,resolveDir:path.resolve('src')},bundle:true,format:'cjs',platform:'node',write:false});
 new Function('require',result.outputFiles[0].text)(require)

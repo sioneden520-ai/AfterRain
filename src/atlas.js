@@ -4,7 +4,7 @@ import {sites} from './archive.js'
 import {paper} from './core.js'
 import {pavement} from './nature.js'
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),$=id=>document.getElementById(id);
-export function district({x,z,y}){return y< -42?(y< -76?'地下十七层':'环城地铁'): z< -605&&y<30?(x<0?'北区西市':'北区东埠'):z< -515?(z< -735?'天际长廊':'北线总站'):Math.abs(z-308)<28?'临江浅滩':(['栖山北苑','北辰新区','东岭风场','长街老城','临川市中心','三号工业区','滨河公园','南岸港区','机场东路'])[(z< -168?0:z<168?3:6)+(x< -168?0:x<168?1:2)]}
+export function district({x,z,y}){return y< -42?(y< -76?'地下十七层':'环城地铁'): z< -605&&y<30?(x>=201&&x<=241&&z>=-763&&z<=-708?'东埠邮运所':x<0?'北区西市':'北区东埠'):z< -515?(z< -735?'天际长廊':'北线总站'):Math.abs(z-308)<28?'临江浅滩':(['栖山北苑','北辰新区','东岭风场','长街老城','临川市中心','三号工业区','滨河公园','南岸港区','机场东路'])[(z< -168?0:z<168?3:6)+(x< -168?0:x<168?1:2)]}
 export function approach(ctx,i){
  const s=sites[i],v=[
  [-6,28],[5,-28],[-84,-5],[-26.45,-61],[84,5],[6,84],[28,-285],[-84,-397],[285,-28],[397,84],[28,229],[-84,397],[-308,51],[-420,-61],[-364,-285],[364,-285],[-364,387],[364,443],
@@ -74,6 +74,9 @@ export function cityPlan(ctx,p,select){
  if(p.y>=-42&&ctx.northRail){
   for(let x of [-152,174]){line(u(x),v(-844),u(x),v(-637),'#8fb4a3',4);label(x<0?'西市':'东埠',u(x),v(-759),23,'#d7f0dd')}
   for(let z of [-827,-732,-637])line(u(-152),v(z),u(174),v(z),'#8fb4a3',4)
+  line(u(174),v(-732),u(237),v(-732),'#8fb4a3',4)
+  line(u(216),v(-739.5),u(216),v(-724),'#f5c168',5)
+  label('邮运所',u(221)+18,v(-732)+17,21,'#ffd9a1')
   for(let [x,z,a,b] of ctx.northRail){line(u(x),v(z),u(a),v(b),'#ad834a',9);line(u(x),v(z),u(a),v(b),'#ffe3ab',3)}
   for(let [x,z,name] of [[56,-596,'北线总站'],[56,-858,'天际长廊'],[-264,-596,'西库'],[264,-596,'东炉']])label(name,u(x),v(z)-15,22,'#ffdea4')
  }
