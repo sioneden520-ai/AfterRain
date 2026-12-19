@@ -412,28 +412,50 @@ export function buildStreet(ctx) {
       for(let i=0;i<10;i++)tri(hub,pt(i*pi/5,.12,.485),pt((i+1)*pi/5,.12,.485),0,.41)
       return
     }
-    const n=14,a=u+side*w/2,b=u-side*w/2
-    const p=(X,A,t)=>[X,Math.max(.014,h+r*t*sn(A)*flat),v+r*t*cs(A)]
-    const B=cell[0],at=uv[29],ctr=B.p.length/3
-    vert(B,[a,h,v],at,.5,.5,.8)
-    let prev=0,last=0
-    for(let j=0;j<=n;j++) {
-      const t=j*2*pi/n,i=B.p.length/3
-      vert(B,p(a,t,1),at,.5+.48*cs(t),.5+.48*sn(t),.8+.18*sn(t))
-      if(j) {
-        B.i.push(ctr,last,i)
-        quad(p(a,prev,1),p(a,t,1),p(b,t,1),p(b,prev,1),3,.64)
-      }
-      prev=t;last=i
+    // Keep a round steel rim inside the compressed tyre. The outer tread
+    // flattens at ground level even when the axle sits high on a light van.
+    const n=16,B=cell[0],at=uv[29]
+    const pt=(j,t,d)=>{
+      const a=j*2*pi/n,sy=sn(a),flatSpot=Math.max(0,-sy-.58)
+      const ry=t>.8?Math.max(h+.006,r*(.75+flat*.25)):r*.955
+      return [u+side*w*(d+Math.sign(d)*flatSpot*flatSpot*(t>.8?.24:0)),
+       Math.max(.001,h+ry*t*sy),v+r*t*cs(a)]
+    }
+    const ring=(t,d,q)=>Array.from({length:n},(_,j)=>{
+      const i=B.p.length/3,a=j*2*pi/n
+      vert(B,pt(j,t,d),at,.5+.48*t*cs(a),.5+.48*t*sn(a),q)
+      return i
+    })
+    const inside=ring(.56,.292,.72),lip=ring(.643,.493,1.08)
+    const ctr=B.p.length/3
+    vert(B,[u+side*w*.292,h,v],at,.5,.5,.75)
+    for(let j=0;j<n;j++){
+      const k=(j+1)%n
+      B.i.push(ctr,inside[j],inside[k],inside[j],lip[j],lip[k],inside[j],lip[k],inside[k])
+      quad(pt(j,.643,.493),pt(k,.643,.493),pt(k,.896,.513),pt(j,.896,.513),3,.84)
+      quad(pt(j,.896,.513),pt(k,.896,.513),pt(k,1,.369),pt(j,1,.369),3,.81,.65)
+      quad(pt(j,1,.369),pt(k,1,.369),pt(k,1,-.421),pt(j,1,-.421),3,.61)
+      tri([u-side*w*.42,h,v],pt(j,1,-.421),pt(k,1,-.421),22,.39)
     }
     detail=true
-    span([a,h,v],[a+side*.036,h,v],r*.25,1,7,r*.18,.55)
+    span([u+side*w*.29,h,v],[u+side*w*.55,h,v],r*.246,1,8,r*.162,.7)
+    for(let j=0;j<8;j++)tri([u+side*w*.55,h,v],pt(j*2,.17,.55),pt(j*2+2,.17,.55),0,.87)
     detail=false
   }
   function seat(U,H,V,w,high) {
-    box(U,H,V,w,.126,.42,5,.55)
-    box(U,H+high*.5,V-.21,w,high,.13,5,.67)
-    if(high>.49)box(U,H+high+.073,V-.2,w*.56,.18,.148,22,.55)
+    // Folded seat pan, tilted back with separate padded bolsters, and
+    // steel headrest posts visible from the rear through broken glass.
+    const back=V-.206,top=H+high
+    section(U,w,[[H-.057,V-.211],[H-.067,V+.171],[H+.03,V+.223],
+      [H+.076,V+.162],[H+.061,V-.205]],5,.74)
+    section(U,w*.91,[[H,back-.056],[H+.023,back+.079],[top-.047,back-.008],
+      [top,back-.071],[top-.018,back-.15]],5,.67)
+    for(const d of [-1,1]){
+      box(U+d*w*.31,H-.103,V,.036,.087,.33,22)
+      span([U+d*w*.177,top-.041,back-.081],[U+d*w*.177,top+.086,back-.081],.012,19,5)
+    }
+    section(U,w*.53,[[top+.046,back-.144],[top+.047,back+.008],
+      [top+.161,back+.017],[top+.211,back-.031],[top+.19,back-.16]],22,.74)
   }
   function wreck(X,Z,ang,paint,van=false,hero=false) {
     locate(X,0,Z,ang,10.82)
@@ -442,8 +464,18 @@ export function buildStreet(ctx) {
     const C=van?1.99:1.391, roofL=van?-2.28:-.90,roofR=van?1.44:.355,A=van?-.54:-.24
     solid(0,0,W*2,F*2,C)
     // Rocker panels terminate at the arches. Rear and front corners taper in plan and elevation.
-    box(0,.35,0,2*W-.51,.39,2*F-.228,22,.44)
-    box(0,h*.618,0,2*W-.274,h*.311,2*F-.696,3,.54)
+    // Recess the footwells between axle housings so the seats sit above the floor.
+    box(0,.206,0,2*W-.51,.118,2*F-.228,22,.44)
+    for(const k of [-1,1]){
+      box(0,.372,k*(L+.087),2*W-.558,.31,.996,22,.54)
+      box(k*(W-.201),.412,0,.151,.343,2*L-.759,3,.62)
+      for(const axle of [-L,L]){
+        box(k*(W-.286),.497,axle,.179,.324,.767,22,.58)
+        box(k*(W-.162),.666,axle,.326,.047,.79,22,.68)
+      }
+    }
+    box(0,.311,0,.192,.172,2*L,3,.71)
+    box(0,h*.564,hood-.031,1.56,h*.76,.194,22,.72)
     const edge=[
       [-F,.245,h-.073,W-.268],[-F+.079,.213,h-.023,W-.103],[-F+.177,.165,h+.011,W-.051],[-L-.40,.148,h+.013,W-.016],
       [-L-.375,.345,h+.018,W-.012],[-L-.263,.553,h+.011,W-.006],[-L,.642,h+.009,W],
@@ -640,8 +672,36 @@ export function buildStreet(ctx) {
       const dent=sag*(1-u*u)*(1-m*m)*Math.exp(-6*(u-.21)**2-7*(d-.57)**2)
       return [u*w,C+.059*(1-u*u)-.055*m*m-dent,roofL+(roofR-roofL)*d]
     }
-    const capBegin=cell[0].p.length
-    for(let i=0;i<6;i++)for(let j=0;j<4;j++){
+    if(hero){
+      // The plane tree in aftermath.js grew through this particular saloon.
+      // Run the roof skin up to a torn opening, leaving the trunk and fork clear.
+      const perimeter=[],corners=[[-1,0],[1,0],[1,1],[-1,1],[-1,0]]
+      for(let side=0;side<4;side++)for(let j=0;j<8;j++){
+        const [u,d]=mix(corners[side],corners[side+1],j/8)
+        const out=roof(u,d),a=(side+j/8)*pi/2-pi*.75
+        const v=-.27+(.522+.024*sn(a*7))*sn(a)
+        const fork=.241*Math.exp(-((v+.41)**2)*31)
+        const x=Math.max(-.681,-.282+(.465+fork+.019*sn(a*11))*cs(a))
+        const tip=[x,C+.049+.163*(.5+.5*cs(13*a)),v]
+        const bend=mix(out,tip,.69)
+        bend[1]=C+.037+.023*sn(a*5)
+        const fold=mix(tip,bend,.145);fold[1]-=.033
+        perimeter.push({out,tip,bend,fold})
+      }
+      for(let j=0;j<perimeter.length;j++){
+        const p=perimeter[j],q=perimeter[(j+1)%perimeter.length]
+        quad(p.out,q.out,q.bend,p.bend,paint,.86,.97)
+        quad(p.bend,q.bend,q.tip,p.tip,paint,.94,.71)
+        quad(p.tip,q.tip,q.fold,p.fold,1)
+        quad(p.fold,q.fold,q.bend,p.bend,22,.58)
+        span(p.out,q.out,.021,paint,5)
+      }
+      for(const d of [0,1])for(let i=0;i<8;i++){
+        const u=i*.25-1,v=u+.25
+        const bottom=a=>[a*topW,C-.057,d?roofR:roofL]
+        quad(bottom(u),bottom(v),roof(v,d),roof(u,d),22)
+      }
+    }else for(let i=0;i<6;i++)for(let j=0;j<4;j++){
       const u=i/3-1,v=(i+1)/3-1,p=j/4,q=(j+1)/4
       panel(roof(u,p),roof(v,p),roof(v,q),roof(u,q),paint,i/6,p,(i+1)/6,q)
       if(j===0||j===3){
@@ -651,7 +711,6 @@ export function buildStreet(ctx) {
         quad(bottom(u),bottom(v),roof(v,k),roof(u,k),22)
       }
     }
-    if(hero)soften(capBegin)
     box(0,h-.081,hood-.214,1.69,.2,.401,22,.83)
     if(hero){
       span([0,C-.034,roofR],[0,C-.114,roofR-.044],.013,22,5)
@@ -659,9 +718,30 @@ export function buildStreet(ctx) {
       quad([-.094,C-.158,roofR-.081],[.094,C-.158,roofR-.081],[.094,C-.111,roofR-.081],[-.094,C-.111,roofR-.081],4)
       for(let i=0;i<11;i++)box(-.568+i*.027,h+.026,hood-.156,.018,.009,.132,0,.54)
     }
-    for(let k of [-1,1])seat(k*.407,.419,van?.67:.08,.65,.545)
-    if(!van)box(0,.712,-1.173,1.51,.542,.21,5,.58)
+    for(let k of [-1,1]){
+      if(hero&&k<0){
+        // Only the forward edge and bent slider remain under the tree.
+        box(-.411,.414,.237,.62,.129,.143,5,.54)
+        span([-.67,.354,.258],[-.726,.562,-.071],.023,1,6)
+      }else seat(k*.407,.419,van?.67:.08,.65,.545)
+    }
+    if(!van){
+      box(0,.712,-1.173,1.51,.542,.21,5,.58)
+      section(0,1.412,[[.312,-1.11],[.318,-.66],[.455,-.614],[.492,-.717],[.471,-1.11]],5,.73)
+      for(const k of [-1,1])box(k*.433,1.037,-1.142,.279,.152,.147,22)
+    }
     detail=true
+    for(let k of [-1,1]){
+      const u=k*(W-.134)
+      box(u,h-.148,(hood+back)/2,.05,.342,hood-back-.18,5,.65)
+      box(u-k*.057,h-.189,A+.574,.091,.057,.389,22)
+      box(u-k*.064,h-.088,A+.755,.048,.045,.112,19)
+      span([k*.57,.264,van?.67:.08],[k*.57,.402,van?.67:.08],.043,22,6)
+    }
+    const gearZ=van?.79:.365
+    box(0,.462,gearZ,.137,.14,.356,22)
+    span([0,.516,gearZ],[0,.635,gearZ-.039],.018,19,6)
+    box(0,.637,gearZ-.039,.063,.064,.059,22)
     const wh=van?1.23:.86
     span([-.419,h-.031,wh],[.154-.57,h+.051,wh-.233],.038,22,5)
     for(let j=0;j<9;j++){
@@ -933,38 +1013,117 @@ export function buildStreet(ctx) {
       wild.tree(tx,tz,6.1,ty)
     }
   }
+  // Extruded convex section in the local height/depth plane. Keep the end
+  // grain and the underside on public furniture visible from either pavement.
+  function section(u,w,path,m,q=1){
+    const side=(i,k)=>[u+k*w/2,...path[i]]
+    for(let i=0;i<path.length;i++){
+      const j=(i+1)%path.length
+      quad(side(i,-1),side(i,1),side(j,1),side(j,-1),m,q*.84,q)
+      if(i>0&&j!==0)for(const k of [-1,1])tri(side(0,k),side(i,k),side(j,k),m,q*.76)
+    }
+  }
   function bench(X,Z,rot) {
     locate(X,.16,Z,rot);solid(0,0,1.74,.591,.847)
     for(let k of [-1,1]){
-      box(.67*k,.203,0,.086,.403,.436,22)
-      span([k*.67,.38,-.2],[k*.67,.956,-.337],.034,1)
-      span([k*.67,.38,.178],[k*.67,.617,.178],.027,0)
-      span([k*.67,.617,.178],[k*.67,.609,-.231],.027,0)
+      const u=.67*k
+      box(u,.025,0,.135,.05,.535,22)
+      for(const d of [-1,1])span([u,.043,d*.194],[u,.375,d*.088],.044,1,6,.028)
+      box(u,.372,0,.082,.064,.502,22)
+      span([u,.36,-.217],[u,.918,-.371],.032,1,6,.025)
+      span([u,.386,.168],[u,.597,.186],.026,0)
+      span([u,.597,.186],[u,.663,.135],.026,0)
+      span([u,.663,.135],[u,.654,-.271],.026,0)
+      box(u,.686,-.05,.081,.035,.347,2)
     }
-    for(let i=-2;i<=2;i++)box(0,.431,.11*i,1.862,.061,.092,2)
-    for(let i=0;i<3;i++)if(i!==1||R()<.8)box(0,.629+i*.118,-.257-i*.032,1.86,.099,.042,2)
+    box(0,.298,-.087,1.34,.039,.037,22)
+    for(let i=-2;i<=2;i++)box(0,.426+.003*i*i,.11*i,1.862,.056,.092,2)
+    for(let i=0;i<3;i++)if(i!==1||R()<.8){
+      const h=.596+i*.129,v=-.231-i*.035
+      section(0,1.86,[[h-.056,v-.008],[h-.044,v+.036],[h+.055,v+.009],[h+.043,v-.036]],2)
+      detail=cell[1].p.length>0
+      for(let d of [-1,1])box(d*.67,h,v+.024,.022,.021,.014,19)
+      detail=false
+    }
     if(R()<.51)tufts(.571,0,.19,.723,2)
   }
   function shelter(X,Z,rot,hero=false) {
     locate(X,.16,Z,rot)
     solid(0,-.55,5.41,.148,2.51)
-    for(let j=-1;j<=1;j++){
-      box(2.62*j,1.248,-.544,.103,2.515,.113,21)
-      span([2.62*j,1.965,-.521],[2.62*j,2.464,.699],.038,1,5)
+    // Rolled standing-seam canopy: crown, folded front lip and a rear gutter.
+    const crown=v=>2.664-.16*(v-.115)**2
+    const sheet=(s,v,dy=0)=>[s*2.845,crown(v)+dy,v]
+    for(let i=0;i<8;i++){
+      const a=-.79+.209*i,b=a+.209
+      quad(sheet(-1,a),sheet(1,a),sheet(1,b),sheet(-1,b),21)
+      for(const s of [-1,1])quad(sheet(s,a),sheet(s,b),sheet(s,b,-.065),sheet(s,a,-.065),21)
     }
+    for(const v of [-.79,.882])quad(sheet(-1,v),sheet(1,v),sheet(1,v,-.065),sheet(-1,v,-.065),21)
+    // Broad inner panels register as shelter in the rain height map. Narrow
+    // ribs and seams alone fall below the rasterizer's coverage threshold.
+    for(let i=0;i<4;i++){
+      const a=-.79+.418*i,b=a+.418
+      quad(sheet(-1,b,-.065),sheet(1,b,-.065),sheet(1,a,-.065),sheet(-1,a,-.065),21,.77)
+    }
+    section(0,5.72,[[2.509,.788],[2.593,.833],[2.563,.936],[2.285,.936],[2.271,.85]],14)
+    box(0,2.315,.94,5.68,.029,.017,19)
+    box(0,2.491,-.809,5.71,.045,.214,0)
+    box(0,2.536,-.903,5.71,.101,.027,21)
+    for(let j=-1;j<=1;j++){
+      const u=2.62*j
+      box(u,1.261,-.544,.107,2.522,.113,21)
+      box(u,.066,-.544,.19,.132,.163,1)
+      box(u,2.426,.078,.115,.129,1.49,21)
+      span([u,2.011,-.521],[u,2.405,.685],.043,0,8)
+      detail=cell[1].p.length>0
+      box(u,2.016,-.475,.122,.163,.052,0)
+      box(u,2.348,.672,.129,.054,.21,0)
+      for(let i=0;i<6;i++){
+        const a=-.78+.273*i,b=a+.273
+        span([u,crown(a),a],[u,crown(b),b],.018,0,5)
+      }
+      detail=false
+    }
+    span([-2.63,2.48,-.809],[-2.63,2.29,-.65],.041,0,8)
+    span([-2.63,2.29,-.65],[-2.63,.19,-.65],.041,0,8)
+    span([-2.63,.19,-.65],[-2.63,.103,-.771],.041,0,8)
     for(let k of [-1,1]){
-      box(k*1.313,1.424,-.549,2.583,1.466,.068,21)
-      quad([1.313*k-1.231,.753,-.508],[1.313*k+1.231,.753,-.508],[1.313*k+1.231,2.087,-.508],[1.313*k-1.231,2.087,-.508],25)
-      box(k*1.318,.442,-.147,2.499,.103,.461,2)
-      box(k*1.318,.228,-.148,.109,.453,.421,22)
+      const u=k*1.311
+      box(u,1.424,-.554,2.536,1.444,.059,22,.58)
+      quad([u-1.226,.758,-.518],[u+1.226,.758,-.518],[u+1.226,2.09,-.518],[u-1.226,2.09,-.518],25)
+      for(const d of [-1,1]){
+        box(u,1.424+d*.701,-.543,2.539,.073,.135,0)
+        box(u+d*1.238,1.424,-.543,.06,1.392,.137,0)
+        box(u+d*.681,1.424,-.601,.063,1.374,.041,21)
+        const leg=u+d*.847
+        box(leg,.041,-.151,.179,.082,.463,22)
+        span([leg,.058,-.151],[leg,.376,-.151],.061,21,8,.044)
+        box(leg,.397,-.151,.112,.058,.452,0)
+      }
+      // Separate seat slats with a rolled leading edge and fixed arm rests.
+      for(let i=0;i<3;i++)box(u,.454,-.326+i*.117,2.46,.061,.105,2)
+      section(u,2.46,[[.425,-.033],[.485,-.033],[.485,.039],[.462,.083],[.425,.083]],2)
+      detail=cell[1].p.length>0
+      for(let i of [-1,0,1]){
+        if(hero&&k>0&&i===0)continue // two cases rest on this bench
+        const a=u+i*1.144
+        span([a,.455,.018],[a,.652,.018],.022,0,7)
+        span([a,.652,.018],[a,.708,-.058],.022,0,7)
+        span([a,.708,-.058],[a,.708,-.366],.022,0,7)
+        span([a,.708,-.366],[a,.455,-.366],.022,0,7)
+      }
+      box(u,2.529,.154,1.494,.069,.17,0)
+      box(u,2.486,.154,1.383,.038,.12,18)
+      detail=false
       solid(k*1.318,-.147,2.48,.441,.48)
     }
-    box(0,2.527,.043,5.689,.131,1.656,21)
-    box(0,2.435,.872,5.68,.301,.073,14)
-    if(hero)quad([-.736,2.294,.915],[.736,2.294,.915],[.736,2.576,.915],[-.736,2.576,.915],32)
-    tufts(.87,2.589,.241,.77,2,true)
-    vine(-2.328,2.591,.945,1.89,.824)
-    vine(1.461,2.563,.94,.736,.665)
+    if(hero){
+      box(0,2.435,.963,1.537,.335,.072,22)
+      quad([-.736,2.294,1.002],[.736,2.294,1.002],[.736,2.576,1.002],[-.736,2.576,1.002],32)
+    }
+    tufts(.87,crown(.241),.241,.77,2,true)
+    vine(-2.328,2.574,.945,1.89,.824)
+    vine(1.461,2.56,.94,.736,.665)
     if(hero)tufts(2.181,0,-.05,1.015,2,true)
   }
   function cable(p,q,dip,r=.018) {
@@ -981,13 +1140,23 @@ export function buildStreet(ctx) {
     locate(X,.16,Z,rot)
     const h=7.42+R()*1.23
     solid(0,0,.218,.221,h)
-    box(0,.139,0,.358,.258,.356,7)
+    box(0,.112,0,.358,.224,.356,7)
+    box(0,.247,0,.324,.049,.317,1)
     span([0,.222,0],[lean*.201,h*.22,0],.122,1,6,.086)
     span([lean*.201,h*.22,0],[lean,h,0],.089,0,6,.062)
     span([lean,h,0],[lean,h+.29,.774],.058,0,6,.055)
     span([lean,h+.29,.774],[lean,h+.385,1.876],.054,0,6,.044)
-    box(lean,h+.381,2.102,.427,.155,.767,0)
-    box(lean,h+.286,2.109,.32,.053,.641,18,.64)
+    section(lean,.405,[[h+.312,1.718],[h+.308,2.462],[h+.36,2.526],
+      [h+.452,2.318],[h+.475,1.927],[h+.409,1.718]],0)
+    section(lean,.312,[[h+.301,1.791],[h+.25,1.908],[h+.25,2.351],[h+.303,2.431],[h+.317,1.791]],18,.72)
+    detail=cell[1].p.length>0
+    for(let d of [-1,1]){
+      box(d*.111,.287,d*.11,.042,.044,.042,19)
+      box(lean+d*.187,h+.312,2.104,.036,.048,.722,1)
+    }
+    box(lean*.048,.61,.104,.105,.385,.026,22,.86)
+    box(lean*.048,.61,.122,.089,.34,.017,0)
+    detail=false
     if(!discard&&Math.abs(X)<12&&Math.abs(Z)<80)ctx.streetLights.push([...pos(lean,h+.25,2.109),rot]);
     if(R()<.14)vine(lean,h+.381,2.144,1.425,.427)
     return pos(lean,h,0)
@@ -1056,20 +1225,55 @@ export function buildStreet(ctx) {
     span([.232,.026,.325],[.279,.369,.315],.018,22)
   }
   function hydrant(X,Z,rot) {
-    locate(X,.16,Z,rot);solid(0,0,.24,.25,.787)
-    span([0,0,0],[0,.695,0],.115,16,8,.109)
-    span([0,.561,0],[0,.639,0],.146,1,8)
-    span([0,.639,0],[0,.749,0],.143,16,8,.047)
-    span([-.197,.427,0],[.197,.427,0],.078,16,8)
-    for(let k of [-1,1])box(k*.191,.427,0,.047,.165,.161,1)
-    box(0,.761,0,.063,.045,.065,1)
+    locate(X,.16,Z,rot);solid(0,0,.308,.304,.796)
+    // Cast-iron hydrant, stepped flanges, two outlets and a chained hose cap.
+    const stack=[[0,.155],[.056,.155],[.089,.117],[.541,.111],[.565,.148],
+      [.584,.148],[.593,.126],[.603,.147],[.632,.147],[.694,.126],[.747,.072],[.75,.034]]
+    for(let i=1;i<stack.length;i++){
+      const [a,r]=stack[i-1],[b,t]=stack[i]
+      span([0,a,0],[0,b,0],r,i===1||i===6?1:16,12,t)
+    }
+    box(0,.773,0,.066,.059,.067,1)
+    for(const k of [-1,1]){
+      span([k*.06,.424,0],[k*.173,.424,0],.085,16,10,.072)
+      span([k*.159,.424,0],[k*.209,.424,0],.093,1,10,.091)
+      span([k*.209,.424,0],[k*.224,.424,0],.091,16,10,.038)
+      box(k*.23,.424,0,.039,.061,.061,0)
+      detail=cell[1].p.length>0
+      cable([k*.201,.415,.073],[k*.088,.55,.09],.172,.006)
+      for(const d of [-1,1])box(k*.089,.64,d*.089,.025,.033,.025,19)
+      detail=false
+    }
+    span([0,.333,.06],[0,.333,.172],.096,16,12,.089)
+    span([0,.333,.172],[0,.333,.22],.102,1,12)
+    span([0,.333,.22],[0,.333,.246],.102,16,12,.027)
+    box(0,.333,.254,.06,.06,.053,19)
   }
   function bin(X,Z,rot) {
-    locate(X,.16,Z,rot);solid(0,0,.95,.435,.966)
-    box(0,.38,0,.91,.724,.421,21)
-    box(0,.766,0,.862,.194,.358,22,.58)
-    box(0,.923,0,1.043,.108,.504,0)
-    for(let i of [-1,0,1])box(i*.461,.535,0,.042,.823,.447,1)
+    locate(X,.16,Z,rot);solid(0,0,.97,.448,1.022)
+    box(0,.075,0,.953,.066,.422,22)
+    for(const d of [-1,1]){
+      box(d*.34,.031,0,.114,.062,.395,0)
+      const u=d*.224
+      box(u,.373,-.187,.417,.533,.047,21)
+      box(u,.693,-.146,.422,.53,.024,22,.38)
+      box(u,.366,.185,.411,.519,.038,21)
+      // Recessed mouth with visible throat and rolled rim.
+      section(u,.411,[[.592,.161],[.637,.227],[.689,.221],[.553,-.113],[.511,-.112]],0,.73)
+      box(u,.683,.213,.416,.037,.056,19)
+      detail=cell[1].p.length>0
+      for(const s of [-1,1]){
+        box(u+d*.18,.375+s*.158,.217,.022,.09,.028,1)
+        box(u,.375+s*.222,.212,.318,.021,.029,0)
+      }
+      box(u-d*.106,.481,.229,.083,.024,.044,19)
+      for(let j=-2;j<=2;j++)box(u+j*.057,.321,.209,.017,.127,.013,22)
+      detail=false
+    }
+    for(let i of [-1,0,1])box(i*.461,.489,0,.042,.845,.447,1)
+    section(0,1.043,[[.892,-.251],[.875,.251],[.924,.263],[1.013,.081],
+      [1.013,-.089],[.935,-.265]],0)
+    box(0,.907,.26,1.028,.028,.018,19)
     if(R()<.51)tufts(.231,.915,0,.45,1)
   }
   function barricade(X,Z,rot) {
@@ -1099,61 +1303,106 @@ export function buildStreet(ctx) {
     glass([-.46,.107,-.27],[.46,.107,-.27],[.21,.116,-.837],[-.415,.14,-.837],.52)
   }
   function microvan(X,Z,rot,paint=10) {
-    // Classic Chinese cab-over utility micro-van (mianbaoche) with roof rack and ajar side door.
     locate(X,0,Z,rot)
     solid(0,0,1.62,3.92,1.88)
-    const W=.77,L=1.92,base=.34,waist=1.06,roof=1.82
-    // Lower body skirt, bumpers and undercarriage.
-    box(0,base+.34,0,W*2,waist-base,L*2-.1,paint,.94)
-    box(0,.34,L+.06,W*2+.06,.24,.18,22,.82)
-    box(0,.34,-L-.06,W*2+.06,.24,.18,22,.82)
-    box(0,.22,0,W*1.6,.16,L*1.75,22,.56)
-    // Sloped blunt cab-over nose and recessed front grille/headlamps.
-    const fW=W-.04,rW=W-.09
-    quad([-fW,waist,L-.04],[fW,waist,L-.04],[rW,roof,L-.38],[-rW,roof,L-.38],paint,.92,1.02)
-    glass([-fW+.08,waist+.08,L-.06],[fW-.08,waist+.08,L-.06],[rW-.08,roof-.08,L-.36],[-rW+.08,roof-.08,L-.36],.48)
-    box(0,.66,L+.01,1.12,.22,.05,22,.72)
-    for(let k=0;k<3;k++)box(0,.6+.06*k,L+.04,1.04,.025,.03,19,.86)
-    for(let s of [-1,1]){
-      projector(s*.56,.68,L+.01,.11,1,s<0)
-      box(s*.58,.46,L+.03,.19,.07,.04,17,.75)
-      box(s*.58,.58,-L-.02,.18,.26,.05,16,.72)
-    }
-    // Roof shell + roof luggage rack with crossbars.
-    quad([-rW,roof,L-.38],[rW,roof,L-.38],[rW,roof,-L+.08],[-rW,roof,-L+.08],paint,.95,1.04)
-    quad([rW,roof,-L+.08],[-rW,roof,-L+.08],[-fW,waist,-L],[fW,waist,-L],paint,.88,.95)
-    glass([-fW+.12,waist+.1,-L-.01],[fW-.12,waist+.1,-L-.01],[rW-.12,roof-.1,-L+.07],[-rW+.12,roof-.1,-L+.07],.52)
-    // Side pillars, recessed cargo windows and interior bench seats.
-    for(let s of [-1,1]){
-      for(let zP of [L-.38,.55,-.52,-L+.08]){
-        span([s*fW,waist,zP+(zP>1?.34:0)],[s*rW,roof,zP],.055,paint,5,.05)
+    const W=.77,roof=1.82,front=1.24,rear=-1.22,well=.366
+    // A narrow spine, four wheel wells and folded arch lips.
+    box(0,.306,0,1.096,.222,3.58,22,.62)
+    box(0,.443,0,1.12,.085,3.69,3,.78)
+    for(const z of [front,rear]){
+      span([-.63,.29,z],[.63,.29,z],.057,22,6)
+      for(const s of [-1,1]){
+        box(s*.541,.503,z,.038,.432,.733,22,.6)
+        box(s*.63,.689,z,.176,.057,.733,22,.6)
+        const arc=(a,r,u)=>[s*u,.29+r*sn(a),z+r*cs(a)]
+        for(let i=0;i<8;i++){
+          const a=i*pi/8,b=a+pi/8
+          const A=arc(a,well,W),B=arc(b,well,W),C=arc(a,.34,.792),D=arc(b,.34,.792)
+          quad(A,B,[B[0],.721,B[2]],[A[0],.721,A[2]],paint,.74,.96)
+          quad(A,B,D,C,paint,1.08)
+          quad(C,D,arc(b,.34,.56),arc(a,.34,.56),3,.43)
+        }
       }
-      span([s*rW,roof,L-.38],[s*rW,roof,-L+.08],.055,paint,5)
-      glass([s*(fW-.02),waist+.06,L-.12],[s*(fW-.02),waist+.06,.55],[s*(rW-.02),roof-.08,.55],[s*(rW-.02),roof-.08,L-.38],.44)
-      glass([s*(fW-.02),waist+.06,.48],[s*(fW-.02),waist+.06,-L+.1],[s*(rW-.02),roof-.08,-L+.1],[s*(rW-.02),roof-.08,.48],.62)
-      // Rear-view mirror arm.
-      span([s*fW,waist+.08,L-.28],[s*(fW+.15),waist+.22,L-.24],.014,22,4)
-      box(s*(fW+.16),waist+.26,L-.24,.04,.16,.1,22,.7)
-      // Side stripe trim.
-      box(s*(W+.012),.74,0,.025,.08,L*1.85,15,.85)
     }
-    // Sliding cargo door popped slightly ajar on the right flank.
-    box(W+.06,.98,-.05,.07,1.22,1.02,paint,.9)
-    // Interior front & middle seats + steering wheel.
-    for(let zS of [1.05,-.22]){
-      box(0,.78,zS,1.22,.16,.48,5,.58)
-      box(0,1.08,zS-.19,1.22,.48,.14,5,.52)
+    for(const [a,b] of [[-1.833,rear-well],[rear+well,front-well],[front+well,1.833]]){
+      for(const s of [-1,1]){
+        box(s*.671,.5055,(a+b)*.5,.198,.431,b-a,paint,.93)
+        box(s*.673,.274,(a+b)*.5,.203,.053,b-a,22,.86)
+      }
     }
-    span([-.36,.95,1.42],[-.36,1.18,1.2],.022,22,5)
-    // Welded steel roof rack.
-    for(let s of [-1,1]){
-      span([s*.6,roof+.06,1.25],[s*.6,roof+.16,1.25],.022,1,5)
-      span([s*.6,roof+.06,-1.45],[s*.6,roof+.16,-1.45],.022,1,5)
+    // The front and rear glazing sit in actual openings.
+    for(const s of [-1,1]){
+      box(0,.659,s*1.862,1.342,.789,.114,paint)
+      box(0,.356,s*1.946,1.574,.203,.143,22,.89)
+      for(const k of [-1,1]){
+        const p=[k*W,.31,s*1.833],q=[k*.671,.31,s*1.919]
+        quad(p,q,[q[0],1.054,q[2]],[p[0],1.054,p[2]],paint)
+        box(k*.743,.35,s*1.83,.112,.206,.209,22)
+      }
+    }
+    box(0,.703,1.925,.859,.294,.058,22,.64)
+    for(let j=0;j<4;j++)box(0,.612+.063*j,1.961,.817,.021,.023,19,.86)
+    box(0,.966,1.891,1.34,.101,.097,paint,1.08)
+    box(0,.966,1.666,1.353,.185,.36,22,.69)
+    glass([-.677,1.056,1.877],[.677,1.056,1.877],[.606,1.756,1.558],[-.606,1.756,1.558],.48)
+    glass([-.62,1.074,-1.879],[.62,1.074,-1.879],[.59,1.76,-1.795],[-.59,1.76,-1.795],.52)
+    box(0,1.035,1.89,1.422,.076,.083,3)
+    box(0,1.033,-1.88,1.41,.096,.097,paint)
+    box(0,.681,-1.926,.532,.19,.031,22,.76)
+    box(0,.861,-1.943,.33,.06,.085,19,.69)
+    box(0,1.793,-.121,1.382,.085,3.418,paint)
+    for(const s of [-1,1]){
+      projector(s*.563,.714,1.936,.105,1,s<0)
+      box(s*.56,.525,1.932,.19,.071,.04,17,.75)
+      box(s*.6,.722,-1.931,.148,.468,.042,22)
+      for(const [y,m] of [[.577,16],[.722,18],[.867,17]])
+        box(s*.6,y,-1.969,.129,.125,.043,m)
+      const pillar=(a,b,w)=>span([s*.72,1.024,a],[s*.636,1.793,b],w,paint,6,w*.91)
+      pillar(1.863,1.544,.073);pillar(.55,.55,.062)
+      pillar(-.568,-.568,.049);pillar(-1.833,-1.77,.102)
+      box(s*.719,.889,0,.102,.336,3.666,paint)
+      box(s*.766,1.056,0,.046,.039,3.603,22)
+      box(s*.69,1.811,-.117,.039,.037,3.417,19,.87)
+      glass([s*.735,1.061,1.818],[s*.735,1.061,.55],[s*.648,1.764,.55],[s*.648,1.764,1.529],.44)
+      glass([s*.735,1.061,.53],[s*.735,1.061,-1.8],[s*.648,1.764,-1.77],[s*.648,1.764,.53],.62)
+      box(s*.777,.765,0,.023,.051,3.667,15,.85)
+      span([s*.737,1.09,1.65],[s*.898,1.255,1.59],.019,22,5)
+      box(s*.898,1.314,1.59,.138,.215,.08,22,.78)
+      box(s*.898,1.314,1.543,.117,.192,.019,19)
+      seat(s*.334,.72,1.05,.544,.54)
+      seat(s*.315,.722,-.173,.606,.43)
+      detail=true
+      for(const z of [.545,-.58])box(s*.773,.684,z,.012,.734,.018,22)
+      for(const z of [.73,.35])box(s*.795,.932,z,.05,.048,.161,22)
+      box(s*.789,.864,-1.112,.045,.057,1.422,1)
+      box(s*.451,1.758,-1.844,.164,.063,.071,22)
+      span([s*.255,1.055,1.924],[s*.255-.195,1.178,1.846],.014,22,5)
+      span([s*.255-.406,1.157,1.853],[s*.255+.096,1.192,1.838],.015,22,5)
+      detail=false
+    }
+    // Seat bases, stepped cargo floor and two strapped cases.
+    box(0,.568,1.05,1.14,.18,.39,22)
+    box(0,.568,-.173,1.14,.18,.39,22)
+    box(0,.726,-1.17,1.37,.092,1.266,2,.77)
+    for(const s of [-1,1]){
+      box(s*.324,.962,-1.15,.585,.38,.746,s<0?2:5)
+      box(s*.324,.964,-1.15,.051,.391,.751,6)
+    }
+    span([-.36,.969,1.561],[-.36,1.167,1.295],.03,22,6)
+    const rim=a=>[-.36+.19*cs(a),1.167+.144*sn(a),1.295+.124*sn(a)]
+    for(let j=0;j<12;j++){
+      span(rim(j*pi/6),rim((j+1)*pi/6),.016,3,4)
+      if(j%4===0)span(rim(j*pi/6),[-.36,1.167,1.295],.018,22,4)
+    }
+    for(const s of [-1,1]){
+      for(const z of [1.25,-1.45]){
+        box(s*.6,1.856,z,.125,.048,.182,3)
+        span([s*.6,roof+.04,z],[s*.6,roof+.16,z],.033,1,5,.023)
+      }
       span([s*.6,roof+.16,1.3],[s*.6,roof+.16,-1.5],.024,1,5)
     }
     for(let zR of [1.2,.4,-.4,-1.2])span([-.6,roof+.16,zR],[.6,roof+.16,zR],.02,1,5)
-    // Four wheels.
-    for(let s of [-1,1])for(let zW of [1.24,-1.22])wheel(s*.74,.29,zW,.30,.20,s,.76)
+    for(const s of [-1,1])for(const z of [front,rear])wheel(s*.673,.29,z,.3,.186,s,.972)
     detail=true
     tufts(W+.18,0,.4,.52,2,true);vine(-.55,roof+.15,-.6,1.45,.72)
   }

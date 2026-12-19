@@ -553,6 +553,80 @@ export function oldtown(ctx){
   }
 
 
+  const shopGlass=mat(0x5b797c,'glass');
+  // Keep the four masonry faces and their original RNG draws. The window now
+  // occupies a real opening between the brick plinth and the timber lintel.
+  function streetBay(x,z,len,f,k,mode){
+    const hatch=mode===2,base=hatch?1.06:.84;
+    wall(x,z,len,.41,base,k,0,0,false);
+    H(x,z,len,.41,hatch?base:3.48);
+    const u=x-.11*f,span=len-.42,halfSpan=span*.5;
+    const end=x+f*(len*.5-.16);
+    const timber=mode===1?red:oak;
+    B(u,base-.027,z,span+.16,.094,.52,grey);
+    B(u,base+.039,z+.032,span+.1,.061,.55,timber);
+    if(hatch){
+      // Outward-opening service hatch. Its underside is exposed from the yard.
+      const pitch=.31,depth=1.19;
+      const y=2.91-Math.sin(pitch)*depth*.5,v=z+.14+Math.cos(pitch)*depth*.5;
+      B(u,y,v,span+.06,.075,depth,oak,0,pitch);
+      B(u,2.91-Math.sin(pitch)*depth,z+.14+Math.cos(pitch)*depth,span+.11,.12,.074,char);
+      for(const s of both){
+        const q=u+s*(halfSpan-.11);
+        B(q,y-.066,v,.084,.093,depth,char,0,pitch);
+        A(q,2.965,z+.19,q,2.965,z+.337,.048,iron,8);
+        A(q,3.32,z+.227,q,2.61,z+1.16,.024,iron);
+      }
+      return
+    }
+    B(end,1.91,z,.32,2.1,.41,ash);
+    const n=Math.max(3,Math.round(span/(mode===0?.81:1.04))),pitch=span/n;
+    // Glazing sits behind the masonry face. The narrow clerestory is in a
+    // second rebate so the upper and lower panes have distinct silhouettes.
+    for(let i=0;i<=n;i++){
+      const q=u-halfSpan+i*pitch;
+      B(q,1.937,z,.077,2.06,.146,timber);
+      if(i===n)continue;
+      const mid=q+pitch*.5;
+      B(mid,1.675,z-.043,pitch-.068,1.452,.025,shopGlass);
+      B(mid,2.675,z+.019,pitch-.068,.453,.024,shopGlass);
+      if(mode===0)B(mid,1.666,z+.084,.027,1.422,.038,char);
+    }
+    for(const y of [.943,2.426,2.912])B(u,y,z,span+.07,.093,.173,timber);
+    B(u,2.445,z+.123,span+.09,.042,.09,char,0,.19);
+    B(u,2.888,z+.169,span+.14,.12,.102,char);
+    for(let i=1;i<n;i+=2){
+      const q=u-halfSpan+i*pitch;
+      B(q,1.66,z-.086,.043,.19,.031,iron);
+      B(q+.034*f,1.654,z-.115,.104,.028,.034,gold);
+    }
+  }
+  function entryLeaf(x,z){
+    // Retain the old door pivot, passage and collision envelope. Recess each
+    // panel into the stiles on both sides, including the face seen from inside.
+    const a=-1.01,ca=Math.cos(a),sa=Math.sin(a);
+    const pt=(u,v)=>[x+ca*u+sa*v,z+ca*v-sa*u];
+    function piece(u,y,v,w,t,d,m){
+      const [px,pz]=pt(u,v);B(px,y,pz,w,t,d,m,a)
+    }
+    for(const s of both)piece(s*.558,1.48,0,.124,2.92,.133,oak);
+    for(const [y,t] of [[.132,.224],[1.121,.158],[2.847,.186]])piece(0,y,0,.992,t,.133,oak);
+    for(const [lo,hi] of [[.244,1.042],[1.2,2.754]]){
+      piece(0,(lo+hi)/2,0,.992,hi-lo,.055,char);
+      piece(0,(lo+hi)/2,0,.861,hi-lo-.133,.089,oak);
+    }
+    for(const y of [.32,1.54,2.7]){
+      const [px,pz]=pt(.595,.014);
+      A(px,y-.08,pz,px,y+.08,pz,.044,iron,8);
+      for(const s of both)piece(.492,y,.072*s,.209,.071,.019,iron);
+    }
+    for(const s of both){
+      piece(-.553,1.137,s*.075,.086,.243,.021,iron);
+      piece(-.553,1.16,s*.105,.036,.034,.057,gold);
+      piece(-.487,1.16,s*.136,.165,.029,.031,gold);
+    }
+    H(x,z,1.24,.17,2.94,a)
+  }
   // Ground-storey rooms are physical, with an open bay towards the street.
   function room(x,z,w,d,k,mode){
     let h=3.48;
@@ -561,7 +635,7 @@ export function oldtown(ctx){
     for(let f of both){
       wall(x+f*(w/2-.16),z,.34,d,h,k);
       let len=w*.5-1.42;
-      wall(x+f*(w*.5-len/2),z+d/2,len,.41,mode===2?1.06:h,mode===0?8:k);
+      streetBay(x+f*(w*.5-len/2),z+d/2,len,f,k,mode);
       B(x+f*1.41,1.71,z+d/2,.22,3.42,.51,oak);
       if(mode===2)H(x+f*1.41,z+d/2,.22,.51,3.42)
     }
@@ -574,10 +648,7 @@ export function oldtown(ctx){
       panel(x,.84,z-d*.5+.227,2.4,1.75,13);
       B(x,2.86,z-d*.5+.245,2.61,.14,.12,char)
     }
-    if(mode===0){
-      B(x+1.01,1.48,z+d*.5-.51,1.24,2.92,.17,oak,-1.01);
-      H(x+1.01,z+d*.5-.51,1.24,.17,2.94,-1.01)
-    }
+    if(mode===0)entryLeaf(x+1.01,z+d*.5-.51);
   }
   function yard(mode){
     const c=mode===1?2:0,dx=R(-2.01,1.41),w=R(14.68,19.1),f=pick(both);

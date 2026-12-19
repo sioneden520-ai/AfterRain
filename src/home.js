@@ -132,16 +132,82 @@ export function homes(ctx){
    wall(x+side*(w*.5-.24),z,.48,1.87,.34,shade,.86);
    b(x+side*(w*.5-.49),1.79,z,.098,1.89,.16,teal)
   }
-  b(x,.88,edge,w-.68,.093,.37,grey);
+  // The rebate sits behind the facade, between the weathered drip and the
+  // interior stool. The two sliding tracks are offset, including their glass.
+  b(x,.884,z+sg*.105,w-.67,.088,.469,grey);
+  b(x,.851,z+sg*.329,w-.67,.063,.052,dark);
+  b(x,.887,z-sg*.151,w-.86,.079,.173,birch);
+  b(x,2.685,z,w-.95,.072,.149,teal);
+  for(const d of [-1,1])b(x,.951,z+d*.043,w-.95,.054,.032,rail);
   b(x,2.28,z,w-.95,.081,.13,teal);
   for(let j=0;j<4;j++){
-   let d=(w-.97)/4,u=x+(j-1.5)*d;
-   if(j!==0&&R()>.14)b(u-d*.5,1.79,z,.074,1.9,.13,teal);
-   if(R()<.46)b(u,2.48,z,d,.44,.012,mat(0x527477,'pane'));
-   if(!ruined&&R()<.32)b(u,1.59,z,d,1.32,.012,mat(0x527477,'pane'));
+   const d=(w-.97)/4,u=x+(j-1.5)*d,track=z+sg*(j%2?.043:-.043);
+   if(j!==0&&R()>.14)b(u-d*.5,2.487,z,.055,.344,.104,teal);
+   if(R()<.46)b(u,2.485,z,d-.059,.339,.012,mat(0x527477,'pane'));
+   const intact=!ruined&&R()<.32;
+   if(intact)b(u,1.605,track,d-.102,1.168,.012,mat(0x527477,'pane'));
+   if(intact||!ruined){
+    for(let s of [-1,1]){
+     b(u+s*(d/2-.022),1.608,track,.053,1.267,.055,teal);
+     b(u,1.605+s*.601,track,d-.088,.068,.055,teal)
+    }
+    if(j===1||j===2){
+     const a=u+(j===1?1:-1)*(d/2-.034);
+     b(a,1.48,track-sg*.042,.062,.197,.038,iron);
+     b(a,1.49,track-sg*.079,.029,.14,.044,brass)
+    }
+   }
   }
-  if(ruined&&R()<.52)b(x-.66,1.55,edge,1.03,1.47,.072,teal,.29,sg*.21,.38);
+  if(ruined&&R()<.52){
+   // A slipped sash hangs by its upper corner, open all the way through.
+   const a=x-.49,top=2.24,tilt=.245;
+   for(const s of [-1,1]){
+    b(a+s*.466,top-.645*cos(tilt),z+sg*(.062+.645*sin(tilt)),.055,1.31,.067,teal,0,-sg*tilt);
+    const along=.645+s*.616;
+    b(a,top-along*cos(tilt),z+sg*(.062+along*sin(tilt)),.902,.064,.067,teal,0,-sg*tilt)
+   }
+   rod(a-.464,1.49,z+.062*sg,a-.464,1.39,z+.278*sg,.013,iron)
+  }
   if(R()<.38)ivy(x+R()*1.2,2.94,edge,1.91,.92,sg>0?0:PI)
+ }
+ function entry(){
+  // Steel jambs, a folded rain gutter and paired gussets, with the original
+  // entrance clearance and the original angular footprint of the door leaf.
+  for(const s of [-1,1]){
+   b(s*1.584,1.29,9,.102,2.58,.49,teal);
+   b(s*1.628,1.22,8.751,.136,2.44,.036,oak);
+   b(s*1.746,2.308,9.273,.106,.61,.094,iron);
+   rod(s*1.746,2.054,9.286,s*1.746,2.561,10.245,.039,iron);
+   b(s*1.746,2.55,9.811,.098,.077,1.248,iron);
+   b(s*2.174,2.685,9.831,.057,.225,1.424,teal)
+  }
+  b(0,2.525,9,3.124,.124,.43,teal);
+  b(0,2.68,9.67,4.38,.19,1.67,dark);
+  b(0,2.634,10.495,4.43,.152,.117,teal);
+  b(0,2.716,10.573,4.44,.046,.039,iron);
+  for(const s of [-1,1])b(s*.513,2.571,9.883,.97,.061,.16,enamel);
+  b(0,3.09,9.243,4.096,.618,.061,rail);
+  b(2.08,1.96,9.238,.757,.45,.029,iron);
+  label('北 苑 宿 舍　2 栋',0,3.09,9.293,4.01,.56);
+  label('2　单 元',2.08,1.96,9.27,.72,.41);
+  const a=1.37,c=cos(a),s=sin(a);
+  const at=(u,v)=>[-1.72+u*c+v*s,8.37-u*s+v*c];
+  const panel=(u,y,v,w,t,d,m)=>{
+   const [px,pz]=at(u,v);b(px,y,pz,w,t,d,m,a)
+  };
+  for(const side of [-1,1]){
+   panel(.684*side,1.22,0,.112,2.42,.091,teal);
+   panel(0,.468,side*.038,1.286,.713,.024,teal);
+   panel(0,.136,side*.058,1.267,.14,.023,rail);
+   panel(.684,1.084,side*.068,.089,.294,.041,iron);
+   panel(.576,1.142,side*.104,.246,.033,.049,brass)
+  }
+  for(const y of [.062,.859,1.971,2.379])panel(0,y,0,1.286,.098,.09,teal);
+  for(let i=-3;i<=3;i++)panel(i*.166,1.419,0,.027,1.064,.035,rail);
+  panel(0,2.176,0,1.258,.319,.018,glass);
+  const [hx,hz]=at(-.728,0);
+  for(const y of [.21,1.11,2.08])pot(hx,hz,y,.143,.047,iron);
+  hit(-1.72,8.37,1.48,.092,0,2.43,a)
  }
  function facade(level){
   Y=.16+level*3.6;
@@ -151,11 +217,7 @@ export function homes(ctx){
    if(level===0&&i===2){
     for(let j of [-1,1])wall(j*2.04,9,.96,2.62,.45,jade);
     wall(0,9,5.04,.74,.45,cream,2.62);
-    b(0,2.68,9.67,4.38,.19,1.67,dark);
-    label('北 苑 宿 舍　2 栋',0,3.09,9.293,4.01,.56);
-    label('2　单 元',2.08,1.96,9.27,.72,.41);
-    b(-1.72,1.21,8.37,1.48,2.43,.092,teal,1.37);
-    hit(-1.72,8.37,1.48,.092,0,2.43,1.37);
+    entry();
    }else pane(u,9,5.04,1,level?cream:jade,i===0||i===4);
   }
   for(let i of [-1,1]){
@@ -164,6 +226,12 @@ export function homes(ctx){
     wall(i*12.61,v,.34,.92,6,level?grey:jade);
     wall(i*12.61,v,.34,.61,6,level?grey:jade,2.75);
     for(let d of [-1,1])wall(i*12.61,v+d*2.36,.34,1.83,1.28,level?grey:jade,.92);
+    b(i*12.694,.936,v,.455,.079,3.71,grey);
+    b(i*12.5,.949,v,.217,.067,3.53,birch);
+    for(let side of [-1,1]){
+     b(i*12.61,1.82,v+side*1.691,.153,1.83,.077,teal);
+     b(i*12.61,1.846+side*.843,v,.144,.069,3.382,rail)
+    }
     b(i*12.61,1.81,v,.14,1.83,.11,teal);
     b(i*12.61,2.02,v,.16,.081,3.54,teal);
     if(R()<.57)b(i*12.61,2.4,v+.84,.014,.69,1.67,mat(0x527477,'pane'));
@@ -433,21 +501,62 @@ export function homes(ctx){
    for(let t of [-1,1])b(u+t*.2,y,z,.036,.142,.077,oak,0,0,.24)
   }
  }
+ function condenser(x,z){
+  // Two feet span the gap between the slab and cabinet. The fan guard is
+  // proud of the condenser skin, with the motor and pipework behind it.
+  for(const s of [-1,1]){
+   b(x+s*.492,3.644,z,.134,.112,.841,iron);
+   b(x+s*.492,3.702,z,.179,.035,.831,rail)
+  }
+  ch(x,4.19,z,1.37,.96,.78,teal,0,0,0,.048);
+  b(x,4.686,z,1.405,.058,.823,enamel);
+  b(x+.438,4.171,z+.4,.398,.879,.032,grey);
+  for(let i=0;i<8;i++)b(x+.44,3.935+i*.059,z+.427,.303,.029,.041,rail,0,.21);
+  const u=x-.21;
+  rod(u,4.198,z+.38,u,4.198,z+.417,.421,rail,24);
+  rod(u,4.198,z+.415,u,4.198,z+.429,.377,soot,24);
+  for(let j=0;j<6;j++){
+   const a=j*PI/3;
+   b(u+.216*cos(a),4.198+.216*sin(a),z+.448,.276,.114,.021,rail,0,0,a+.27)
+  }
+  for(let j=-4;j<=4;j++){
+   const w=2*Math.sqrt(.397**2-(j*.086)**2);
+   b(u,4.198+j*.086,z+.481,w,.022,.028,enamel)
+  }
+  rod(u,4.198,z+.428,u,4.198,z+.509,.089,grey,12);
+  for(const side of [-1,1]){
+   const y=3.925+side*.079;
+   rod(x+.683,y,z,x+.934,y,z,.035,rail);
+   rod(x+.934,y,z,x+.934,y+.177,9.08,.035,rail)
+  }
+  hit(x,z,1.37,.81,3.6,1.12)
+ }
  function exterior(){
   Y=.16;
   for(let i of [-1,1]){
    let z=10.16*i;
    for(let x of [-9.36,8.92]){
-    b(x,3.48,z,6.11,.22,2.11,grey);
+    wall(x,z,6.11,.22,2.11,grey,3.37);
+    b(x,3.455,z+i*1.065,6.14,.186,.084,dark);
+    b(x,4.005,z+i*.967,6.04,.061,.071,rail);
+    hit(x,z+i*.967,6.04,.093,3.59,1.015);
+    for(let s of [-1,1]){
+     const px=x+s*2.99;
+     b(px,4.052,z+i*.967,.091,1.053,.091,iron);
+     b(px,3.614,z+i*.967,.157,.088,.158,rail);
+     b(px,4.02,z,.058,.054,1.94,rail);
+     hit(px,z,.086,2.04,3.59,1.015);
+     for(const a of [-.51,0,.51])b(px,4.069,z+a,.042,.998,.045,rail);
+     const bracket=x+s*2.24;
+     b(bracket,3.274,z,.169,.207,2.075,dark);
+     b(bracket,2.792,i*9.237,.223,.879,.119,iron);
+     rod(bracket,2.401,i*9.263,bracket,3.196,z+i*.823,.066,iron)
+    }
     b(x,4.56,z+i*.967,6.04,.094,.1,iron);
     for(let j=0;j<13;j++)if(R()<.87)b(x-2.94+j*.49,4.069,z+i*.967,.048,1.01,.048,rail);
     for(let u of [-1,1])b(x+u*2.99,4.56,z,.081,.087,2.11,iron);
     for(let j=0;j<4;j++)ivy(x-2.46+j*1.41,3.68,z+1.12*i,1+R()*3.21,.87+R(),i>0?0:PI);
-    if(i===1){
-     b(x-1.39,4.22,z,1.37,1.04,.83,teal);
-     rod(x-1.39,4.19,z+.38,x-1.39,4.19,z+.46,.43,rail,16);
-     for(let j=0;j<7;j++)b(x-1.39,3.93+j*.092,z+.51,.89,.048,.035,enamel)
-    }
+    if(i===1)condenser(x-1.39,z)
    }
    for(let x of [-12.12,12.12]){
     rod(x,.19,i*9.39,x,7.17,i*9.39,.109,iron,7);

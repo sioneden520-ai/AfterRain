@@ -196,6 +196,17 @@ for(const [x,z,y] of [[222.5,-757.2,.12],[213,-712.9,.14],[222,-717,4.2]]){
  if(near.length!==1)throw Error('Unreachable letter '+[x,z])
 }
 console.log('MAIL routes, rain cover and three letters PASS')
+// Both directions along the shelter, past the wrecks and through the
+// rebuilt doorways. Test above the actual bench as well as the open street.
+for(const [x,a,b,y] of [[9.84,28,21,.16],[1,42,36,0],[2.88,82,74,0],
+ [-197.486,-139.605,-146,.16],[-308,-21.645,-26.4,.16],[-252,-239,-246,.16]]){
+ person.set(x,a,y,0,0)
+ if(!go(x,b)||!go(x,a))throw Error('Street or entrance blocked '+[x,a,b])
+}
+for(const z of [23.25,24.54,25.9]){
+ if(ctx.roof(10.55,z)-altitude(z,10.55)<2.35)throw Error('Shelter leaks at '+z)
+}
+console.log('STREET routes, shopfronts and canopy PASS')
 `;
 const result=require('esbuild').buildSync({stdin:{contents:src,resolveDir:path.resolve('src')},bundle:true,format:'cjs',platform:'node',write:false});
 new Function('require',result.outputFiles[0].text)(require)
